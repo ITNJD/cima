@@ -253,22 +253,12 @@ serve(async (req) => {
 
     if (apiKey) {
       try {
-        console.log("Calling Groq OCR...");
-        extractedText = await withRateLimitRetry("groq", () => callGroqOCR(apiUrl, apiKey, imageUrl));
-        console.log("Groq OCR success:", extractedText?.slice(0, 50));
+        console.log("Trying OCR.space...");
+        extractedText = await withRateLimitRetry("ocrspace", () => callOcrSpace("", apiKey, imageUrl));
+        console.log("OCR.space success");
       } catch (error) {
-        console.error("Groq OCR error:", error);
-        if (ocrKey && !isRateLimitError(error)) {
-          try {
-            console.log("Falling back to OCR.space...");
-            extractedText = await withRateLimitRetry("ocrspace", () => callOcrSpace("", ocrKey, imageUrl));
-          } catch (e) {
-            console.error("OCR.space error:", e);
-            throw error;
-          }
-        } else {
-          throw error;
-        }
+        console.error("OCR.space error:", error);
+        throw error;
       }
     } else {
       throw new Error("لم يتم تكوين مفتاح API للـ OCR");
