@@ -32,7 +32,7 @@ const admin = createClient(supaUrl, supaSvc);
     // OCR.space - URL method
     const formData = new FormData();
     formData.append("url", imageUrl);
-    formData.append("language", "ara,eng");
+    formData.append("language", "ara");
     formData.append("isOverlayRequired", "false");
     formData.append("OCREngine", "2");
     formData.append("detectOrientation", "true");
