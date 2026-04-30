@@ -134,7 +134,7 @@ async function callOcrSpace(apiUrl: string, apiKey: string, imageUrl: string): P
   const endpoint = apiUrl || "https://api.ocr.space/parse/image";
   const formData = new FormData();
   formData.append("url", imageUrl);
-  formData.append("language", "ara");
+  formData.append("language", "Arabic");
   formData.append("isOverlayRequired", "false");
   formData.append("OCREngine", "2");
 
