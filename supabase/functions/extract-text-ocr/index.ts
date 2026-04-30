@@ -1,5 +1,4 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -11,21 +10,10 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const auth = req.headers.get("Authorization");
-    if (!auth) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: corsHeaders });
-
-    const supaUrl = Deno.env.get("SUPABASE_URL")!;
-    const supaAnon = Deno.env.get("SUPABASE_ANON_KEY")!;
-    const supaSvc = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-
-    const supa = createClient(supaUrl, supaAnon, { global: { headers: { Authorization: auth } } });
-    const { data: { user } } = await supa.auth.getUser();
-    if (!user) return new Response(JSON.stringify({ error: "Invalid session" }), { status: 401, headers: corsHeaders });
-
     const { imageUrl } = await req.json();
     if (!imageUrl) return new Response(JSON.stringify({ error: "Image URL required" }), { status: 400, headers: corsHeaders });
 
-const admin = createClient(supaUrl, supaSvc);
+    console.log("OCR request for:", imageUrl);
     // Use OCR.space API key directly for testing
     const apiKey = "K81767197388957";
 
