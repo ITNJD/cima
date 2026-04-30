@@ -14,6 +14,12 @@ import Admin from "./pages/Admin";
 import NotFound from "./pages/NotFound";
 import VoiceAssistant from "./components/VoiceAssistant";
 import BackgroundMusic from "./components/BackgroundMusic";
+import { useSeo } from "./hooks/useSeo";
+
+const SeoUpdater = () => {
+  useSeo();
+  return null;
+};
 
 const queryClient = new QueryClient();
 
@@ -22,6 +28,7 @@ const App = () => (
     <TooltipProvider>
       <Toaster />
       <Sonner />
+      <SeoUpdater />
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Index />} />

@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useIsAdmin } from "@/hooks/useUserRole";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { Film, Users, LogOut, Shield, Newspaper, FileText, Settings, Database, UserCog } from "lucide-react";
+import { Film, Users, LogOut, Shield, Newspaper, FileText, Settings, Database, UserCog, Globe } from "lucide-react";
 import { toast } from "sonner";
 import AdminMovies from "@/components/admin/AdminMovies";
 import AdminArtists from "@/components/admin/AdminArtists";
@@ -13,6 +13,7 @@ import ContentManager from "@/components/admin/ContentManager";
 import ApiSettingsManager from "@/components/admin/ApiSettingsManager";
 import DatabaseExport from "@/components/admin/DatabaseExport";
 import MembersManager from "@/components/admin/MembersManager";
+import SiteSettingsManager from "@/components/admin/SiteSettingsManager";
 
 const AUTHORIZED_EMAIL = "michaelmounir396@gmail.com";
 
@@ -87,7 +88,7 @@ const Admin = () => {
       {/* Main Content */}
       <main className="container mx-auto px-4 py-8">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full max-w-5xl grid-cols-7">
+          <TabsList className="grid w-full max-w-5xl grid-cols-8">
             <TabsTrigger value="movies" className="flex items-center gap-2">
               <Film className="h-4 w-4" />
               الأفلام
@@ -108,13 +109,17 @@ const Admin = () => {
               <FileText className="h-4 w-4" />
               المحتوى
             </TabsTrigger>
+            <TabsTrigger value="settings" className="flex items-center gap-2">
+              <Globe className="h-4 w-4" />
+              الموقع
+            </TabsTrigger>
             <TabsTrigger value="api" className="flex items-center gap-2">
               <Settings className="h-4 w-4" />
               إعدادات API
             </TabsTrigger>
             <TabsTrigger value="export" className="flex items-center gap-2">
               <Database className="h-4 w-4" />
-              تصدير البيانات
+              ت��دير البيانات
             </TabsTrigger>
           </TabsList>
 
@@ -136,6 +141,10 @@ const Admin = () => {
 
           <TabsContent value="content">
             <ContentManager />
+          </TabsContent>
+
+          <TabsContent value="settings">
+            <SiteSettingsManager />
           </TabsContent>
 
           <TabsContent value="api">

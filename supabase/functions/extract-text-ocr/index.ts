@@ -141,7 +141,7 @@ async function callOcrSpace(apiUrl: string, apiKey: string, imageUrl: string): P
       apikey: apiKey,
       "Content-Type": "application/x-www-form-urlencoded",
     },
-    body: `url=${encodeURIComponent(imageUrl)}&isOverlayRequired=false&OCREngine=2`,
+    body: `url=${encodeURIComponent(imageUrl)}&language=Arabic,English&isOverlayRequired=false&OCREngine=2`,
   });
 
   if (!response.ok) {
