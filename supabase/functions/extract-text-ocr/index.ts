@@ -3,8 +3,13 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
+
+function corsResponse(): Response {
+  return new Response(null, { headers: corsHeaders });
+}
 
 const AUTHORIZED_EMAIL = "michaelmounir396@gmail.com";
 const MAX_RETRY_ATTEMPTS = 5;
@@ -59,6 +64,44 @@ function parseRetryAfterMs(headers: Headers, errorText = ""): number | undefined
 
   const retryAfterSeconds = Number(match[1]);
   return Number.isFinite(retryAfterSeconds) ? Math.max(retryAfterSeconds * 1000, 0) : undefined;
+}
+
+async function callGoogleVisionOCR(apiKey: string, imageUrl: string): Promise<string> {
+  if (!apiKey) {
+    throw new Error("لم يتم تكوين مفتاح Google");
+  }
+
+  const imgResponse = await fetch(imageUrl);
+  if (!imgResponse.ok) {
+    throw new Error("فشل في تحميل الصورة");
+  }
+  const buffer = await imgResponse.arrayBuffer();
+  const base64 = btoa(String.fromCharCode(...new Uint8Array(buffer)));
+
+  const endpoint = "https://vision.googleapis.com/v1/images:annotate";
+
+  const response = await fetch(`${endpoint}?key=${apiKey}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      requests: [
+        {
+          image: { content: base64 },
+          features: [{ type: "TEXT_DETECTION" }],
+          imageContext: { languageHints: ["ar", "en"] },
+        },
+      ],
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error("Google Vision error:", response.status, errorText);
+    throw new Error(`Google error: ${response.status}`);
+  }
+
+  const data = await response.json();
+  return data.responses?.[0]?.fullTextAnnotation?.text || data.responses?.[0]?.textAnnotations?.[0]?.description || "";
 }
 
 function getRetryDelayMs(attempt: number, retryAfterMs?: number): number {
@@ -190,7 +233,7 @@ async function withRateLimitRetry<T>(provider: string, callback: () => Promise<T
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
+    return corsResponse();
   }
 
   try {
@@ -241,9 +284,29 @@ serve(async (req) => {
       settingsMap[setting.content_key] = setting.content_value;
     });
 
+    const googleKey = settingsMap["api_key_google"];
     const ocrKey = settingsMap["api_key_ocr"];
-    const groqKey = settingsMap["api_key_groq"];
-    const apiKey = ocrKey || groqKey;
+    const apiKey = googleKey || ocrKey;
+    const apiUrl = googleKey ? "google" : "ocrspace";
+
+    let extractedText = "";
+
+    if (googleKey) {
+      try {
+        extractedText = await withRateLimitRetry("google", () => callGoogleVisionOCR(googleKey, imageUrl));
+        console.log("Google Vision success!");
+      } catch (error) {
+        if (ocrKey && !isRateLimitError(error)) {
+          try {
+            extractedText = await withRateLimitRetry("ocrspace", () => callOcrSpace("", ocrKey, imageUrl));
+          } catch (e) {
+            throw error;
+          }
+        } else {
+          throw error;
+        }
+      }
+    }
     const apiUrl = ocrKey ? "https://api.ocr.space/parse/image" : "https://api.groq.com/openai/v1/chat/completions";
 
     console.log(`OCR request: user=${user.email}, image=${imageUrl}, hasKey=${!!apiKey}, key=${apiKey?.slice(0,10)}...`);
