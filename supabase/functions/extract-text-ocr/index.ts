@@ -277,7 +277,7 @@ serve(async (req) => {
     const { data: apiSettings } = await adminClient
       .from("site_content")
       .select("content_key, content_value")
-      .in("content_key", ["api_key_groq", "api_key_ocr"]);
+      .in("content_key", ["api_key_google", "api_key_groq", "api_key_ocr"]);
 
     const settingsMap: Record<string, string> = {};
     apiSettings?.forEach((setting: any) => {
@@ -304,9 +304,15 @@ serve(async (req) => {
           }
         } else {
           throw error;
-        }
-      }
+}
     }
+    } else {
+      throw new Error("لم يتم تكوين مفتاح API");
+    }
+
+    console.log(`OCR result: ${extractedText?.slice(0, 50)}...`);
+
+    return new Response(JSON.stringify({ success: true, text: extractedText }), {
     const apiUrl = ocrKey ? "https://api.ocr.space/parse/image" : "https://api.groq.com/openai/v1/chat/completions";
 
     console.log(`OCR request: user=${user.email}, image=${imageUrl}, hasKey=${!!apiKey}, key=${apiKey?.slice(0,10)}...`);
