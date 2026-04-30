@@ -141,7 +141,7 @@ async function callOcrSpace(apiUrl: string, apiKey: string, imageUrl: string): P
       apikey: apiKey,
       "Content-Type": "application/x-www-form-urlencoded",
     },
-    body: `url=${encodeURIComponent(imageUrl)}&language=eng&isOverlayRequired=false&OCREngine=2`,
+    body: `url=${encodeURIComponent(imageUrl)}&isOverlayRequired=false&OCREngine=2`,
   });
 
   if (!response.ok) {
@@ -156,11 +156,14 @@ async function callOcrSpace(apiUrl: string, apiKey: string, imageUrl: string): P
   }
 
   const data = await response.json();
+  console.log("OCR.space response:", JSON.stringify(data));
   if (data.IsErroredOnProcessing) {
     throw new Error(data.ErrorMessage?.[0] || "OCR.space processing error");
   }
 
-  return data.ParsedResults?.map((result: any) => result.ParsedText).join("\n") || "";
+  const text = data.ParsedResults?.map((result: any) => result.ParsedText).join("\n") || "";
+  console.log("Extracted text:", text);
+  return text;
 }
 
 function isRateLimitError(error: unknown): error is HttpError {
