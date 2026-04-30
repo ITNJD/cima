@@ -90,8 +90,6 @@ async function callGroqOCR(apiUrl: string, apiKey: string, imageUrl: string): Pr
     throw new Error("لم يتم تكوين مفتاح Groq");
   }
 
-  const { base64, mimeType } = await fetchImageAsBase64(imageUrl);
-
   const response = await fetch(apiUrl, {
     method: "POST",
     headers: {
@@ -99,14 +97,14 @@ async function callGroqOCR(apiUrl: string, apiKey: string, imageUrl: string): Pr
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: "llama-3.2-11b-vision-preview",
+      model: "llama-3.1-8b-instant",
       messages: [
         { role: "system", content: SYSTEM_PROMPT },
         {
           role: "user",
           content: [
             { type: "text", text: USER_PROMPT },
-            { type: "image_url", image_url: { url: `data:${mimeType};base64,${base64}` } },
+            { type: "image_url", image_url: { url: imageUrl } },
           ],
         },
       ],
