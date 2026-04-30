@@ -99,7 +99,7 @@ async function callGroqOCR(apiUrl: string, apiKey: string, imageUrl: string): Pr
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: "llama-3.1-8b-instant",
+      model: "llama-3.2-11b-vision-preview",
       messages: [
         { role: "system", content: SYSTEM_PROMPT },
         {
