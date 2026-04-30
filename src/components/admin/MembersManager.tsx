@@ -27,6 +27,9 @@ const callManageUsers = async (action: string, params: Record<string, any> = {})
 
   const response = await supabase.functions.invoke("manage-users", {
     body: { action, ...params },
+    headers: {
+      Authorization: `Bearer ${session.access_token}`,
+    },
   });
 
   if (response.error) throw new Error(response.error.message);

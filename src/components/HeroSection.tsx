@@ -95,12 +95,12 @@ const HeroSection = () => {
                   className="text-gold"
                 />
               </span>
-              {featuredMovie.rating && (
-                <div className="flex items-center gap-1">
-                  <Star className="w-5 h-5 text-gold fill-gold" />
-                  <span className="text-gold font-bold">{featuredMovie.rating}</span>
-                </div>
-              )}
+              {featuredMovie?.rating && (
+                 <div className="flex items-center gap-1">
+                   <Star className="w-5 h-5 text-gold fill-gold" />
+                   <span className="text-gold font-bold">{featuredMovie.rating}</span>
+                 </div>
+               )}
             </div>
 
             <div className="mb-6">

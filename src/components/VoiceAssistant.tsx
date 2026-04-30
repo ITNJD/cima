@@ -1,6 +1,8 @@
 import { useState, useCallback, useRef, useEffect } from "react";
-import { Mic, MicOff, MessageCircle, X, Send, Bot, User, Loader2, Volume2 } from "lucide-react";
+import { Mic, MicOff, MessageCircle, X, Send, Bot, User, Loader2, Volume2, Settings } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useSiteContent, useUpdateContent, useCreateContent } from "@/hooks/useSiteContent";
+import { supabase } from "@/integrations/supabase/client";
 
 // Type declarations for Web Speech API
 interface SpeechRecognitionEvent extends Event {
@@ -34,7 +36,19 @@ type Message = {
   content: string;
 };
 
-const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/cinema-chat`;
+const CHAT_URL = "https://openrouter.ai/api/v1/chat/completions";
+const OPENROUTER_API_KEY = import.meta.env.VITE_OPENROUTER_API_KEY;
+const DEFAULT_API_KEY = OPENROUTER_API_KEY || "";
+
+const systemPrompt = `أنت مساعد ذكي متخصص في السينما العربية. أنت تعرف كل شيء عن الأفلام العربية والفنانين والمخرجين والمهرجانات السينمائية العربية.
+
+مهامك:
+- الإجابة على أسئلة المستخدمين حول الأفلام العربية
+- تقديم معلومات عن الفنانين والمخرجين
+- اقتراح أفلام للمشاهدة بناءً على تفضيلات المستخدم
+- مشاركة معلومات تاريخية عن السينما العربية
+
+أجب بطريقة ودية ومختصرة باللغة العربية.`;
 
 const VoiceAssistant = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -43,13 +57,68 @@ const VoiceAssistant = () => {
   const [inputText, setInputText] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [apiKey, setApiKey] = useState("");
+  const [showSettings, setShowSettings] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const { toast } = useToast();
+  const { data: siteContent } = useSiteContent();
+  const updateContent = useUpdateContent();
+  const createContent = useCreateContent();
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  useEffect(() => {
+    if (siteContent?.list) {
+      const apiKeySetting = siteContent.list.find((item) => item.content_key === "api_key_gemini");
+      const envKey = apiKeySetting?.content_value || DEFAULT_API_KEY;
+      if (envKey) setApiKey(envKey);
+    }
+  }, [siteContent]);
+
+  const saveApiKey = async (newKey: string) => {
+    if (!newKey.trim()) {
+      toast({ title: "خطأ", description: "الرجاء إدخال المفتاح", variant: "destructive" });
+      return;
+    }
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        toast({ title: "خطأ", description: "يجب تسجيل الدخول أولاً", variant: "destructive" });
+        return;
+      }
+
+      const { error: checkError } = await supabase
+        .from("site_content")
+        .select("id")
+        .eq("content_key", "api_key_gemini")
+        .single();
+
+      if (checkError && checkError.code !== "PGRST116") {
+        throw checkError;
+      }
+
+      if (checkError?.code === "PGRST116") {
+        createContent.mutate({
+          key: "api_key_gemini",
+          value: newKey,
+          description: "Gemini API Key للمساعد السينمائي",
+        });
+      } else {
+        updateContent.mutate({ key: "api_key_gemini", value: newKey });
+      }
+
+      setApiKey(newKey);
+      setShowSettings(false);
+      toast({ title: "تم", description: "تم حفظ المفتاح بنجاح" });
+    } catch (e) {
+      console.error("Save key error:", e);
+      toast({ title: "خطأ", description: "فشل في حفظ المفتاح", variant: "destructive" });
+    }
+  };
 
   const speak = (text: string) => {
     if ("speechSynthesis" in window) {
@@ -78,18 +147,32 @@ const VoiceAssistant = () => {
     let assistantContent = "";
 
     try {
+      if (!apiKey) {
+        throw new Error("GEMINI_API_KEY غير موجود");
+      }
+
       const resp = await fetch(CHAT_URL, {
         method: "POST",
         headers: {
+          "Authorization": `Bearer ${apiKey}`,
           "Content-Type": "application/json",
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+          "HTTP-Referer": "https://ixvaxsrtpphfebuccopf.supabase.co",
+          "X-Title": "CIMA"
         },
-        body: JSON.stringify({ messages: [...messages, userMsg] }),
+        body: JSON.stringify({
+          model: "google/gemini-2.0-flash-exp:free",
+          messages: [
+            { role: "system", content: systemPrompt },
+            ...messages,
+            userMsg,
+          ],
+          stream: true,
+        }),
       });
 
-      if (!resp.ok) {
-        const error = await resp.json();
-        throw new Error(error.error || "فشل في الاتصال");
+if (!resp.ok) {
+        const errorData = await resp.json();
+        throw new Error(errorData.error?.message || "فشل في الاتصال");
       }
 
       const reader = resp.body?.getReader();
@@ -98,7 +181,6 @@ const VoiceAssistant = () => {
 
       if (!reader) throw new Error("No reader");
 
-      // Add assistant message placeholder
       setMessages((prev) => [...prev, { role: "assistant", content: "" }]);
 
       while (true) {
@@ -140,7 +222,6 @@ const VoiceAssistant = () => {
         }
       }
 
-      // Speak the response
       if (assistantContent) {
         speak(assistantContent);
       }
@@ -231,18 +312,49 @@ const VoiceAssistant = () => {
                 <p className="text-xs text-muted-foreground">اسألني عن السينما العربية</p>
               </div>
             </div>
-            <button
-              onClick={() => {
-                setIsOpen(false);
-                stopSpeaking();
-              }}
-              className="w-8 h-8 rounded-full hover:bg-gold/20 flex items-center justify-center transition-colors"
-            >
-              <X className="w-5 h-5 text-muted-foreground" />
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setShowSettings(!showSettings)}
+                className="w-8 h-8 rounded-full hover:bg-gold/20 flex items-center justify-center transition-colors"
+              >
+                <Settings className="w-5 h-5 text-muted-foreground" />
+              </button>
+              <button
+                onClick={() => {
+                  setIsOpen(false);
+                  stopSpeaking();
+                }}
+                className="w-8 h-8 rounded-full hover:bg-gold/20 flex items-center justify-center transition-colors"
+              >
+                <X className="w-5 h-5 text-muted-foreground" />
+              </button>
+            </div>
           </div>
 
+          {/* Settings Panel */}
+          {showSettings && (
+            <div className="p-4 border-b border-gold/20 bg-gold/5">
+              <p className="text-sm text-muted-foreground mb-2">إعدادت Gemini API Key</p>
+              <div className="flex gap-2">
+                <input
+                  type="password"
+                  value={apiKey}
+                  onChange={(e) => setApiKey(e.target.value)}
+                  placeholder="أدخل مفتاح Gemini API..."
+                  className="flex-1 bg-secondary border border-gold/20 rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-gold"
+                />
+                <button
+                  onClick={() => saveApiKey(apiKey)}
+                  className="px-4 py-2 bg-gold text-background rounded-lg text-sm font-medium hover:bg-gold-light transition-colors"
+                >
+                  حفظ
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Messages */}
+          {!showSettings && (
           <div className="h-80 overflow-y-auto p-4 space-y-4">
             {messages.length === 0 && (
               <div className="text-center text-muted-foreground py-8">
@@ -291,6 +403,7 @@ const VoiceAssistant = () => {
             )}
             <div ref={messagesEndRef} />
           </div>
+          )}
 
           {/* Input */}
           <div className="p-4 border-t border-gold/20">
