@@ -32,9 +32,13 @@ const admin = createClient(supaUrl, supaSvc);
     // OCR.space - URL method
     const formData = new FormData();
     formData.append("url", imageUrl);
-    formData.append("language", "eng");
+    formData.append("language", "ara,eng");
     formData.append("isOverlayRequired", "false");
     formData.append("OCREngine", "2");
+    formData.append("detectOrientation", "true");
+    formData.append("scale", "true");
+
+    console.log("Calling OCR.space with URL:", imageUrl);
 
     const res = await fetch("https://api.ocr.space/parse/image", {
       method: "POST",
@@ -43,14 +47,25 @@ const admin = createClient(supaUrl, supaSvc);
     });
     console.log("OCR response status:", res.status);
 
+    const responseText = await res.text();
+    console.log("OCR raw response:", responseText);
+
     if (!res.ok) {
-      const err = await res.text();
-      console.log("OCR error:", err);
-      return new Response(JSON.stringify({ error: "OCR failed: " + res.status + " - " + err }), { status: 500, headers: corsHeaders });
+      return new Response(JSON.stringify({ error: "OCR failed: " + res.status + " - " + responseText }), { status: 500, headers: corsHeaders });
     }
 
-    const data = await res.json();
+    const data = JSON.parse(responseText);
+    console.log("OCR parsed response:", JSON.stringify(data));
+
+    if (data.ErrorMessage) {
+      return new Response(JSON.stringify({ error: data.ErrorMessage.join(", ") }), { status: 500, headers: corsHeaders });
+    }
+
     const text = data.ParsedResults?.map((r: any) => r.ParsedText).join("\n") || "";
+
+    if (!text.trim()) {
+      return new Response(JSON.stringify({ error: "لم يتم العثور على نص في الصورة", details: data }), { status: 400, headers: corsHeaders });
+    }
 
     return new Response(JSON.stringify({ success: true, text }), { headers: corsHeaders });
   } catch (e) {
