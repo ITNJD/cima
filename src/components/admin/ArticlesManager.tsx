@@ -54,26 +54,28 @@ const correctTextWithAI = async (text: string, language: string): Promise<string
   
   const systemPrompt = language === "arabic" 
     ? `أنت مساعد لتصحيح النصوص المستخرجة من OCR. 
-المهام:
-1. صحح الحروف المقلوبة أو الخاطئة
-2. صحح التواريخ إذا وجدت (مثل 2024, 2025, الخ)
-3. أضف علامات الترقيم المناسبة
-4. 不要，改变 المعنى
-5. حافظ على التنسيق والترتيب زي ماهو في الصورة الأصلية
-6. أرجع النص المصحح مع التنسيق الكامل زي الصورة`
+المهمة الرئيسية: حافظ على النص مفهوم、增强-readable بالكامل زي ما كاتب في الصورة الأصلية
+قواعد:
+1. صحح الحروف المقلوبة أو الخاطئة فقط
+2. أزل الرموز الغريبة والـ garbage text
+3. صحح التاريخ والتنسيق إذا واضح
+4. أضف فواصل أسطر بين المعلومات المختلفة
+5. أرجع نص واضح ومفهوم بدون أي رموز غريبة
+6. كل سطر جديد يكون فيه معلومة منفيسة`
 
-  : `You are a text correction assistant for OCR-extracted text.
-Tasks:
-1. Fix flipped or wrong letters
-2. Fix dates if found (like 2024, 2025, etc)
-3. Add proper punctuation
-4. Do not change the meaning
-5. Keep the same format and structure as in the original image
-6. Return only the corrected text with full formatting like the image`;
+  : `You are OCR text correction assistant.
+Main goal: Return clean, readable text as written in the original image.
+Rules:
+1. Fix only flipped or wrong letters
+2. Remove weird symbols and garbage text
+3. Fix dates and formatting if clear
+4. Add newlines between different pieces of information
+5. Return clean readable text with no weird symbols
+6. Each line should contain one piece of information`;
 
   const userPrompt = language === "arabic"
-    ? `صحح هذا النص:\n${text}`
-    : `Correct this text:\n${text}`;
+    ? `صحح هذا النص وأزل الرموز الغريبة وأعده نظيفاً:\n${text}`
+    : `Clean this text and remove weird symbols:\n${text}`;
 
   const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
