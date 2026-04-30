@@ -53,41 +53,31 @@ const correctTextWithAI = async (text: string, language: string): Promise<string
   if (!apiKey) throw new Error("API key not found");
   
 const systemPrompt = language === "arabic" 
-    ? `أنت محلل ذكي للمعلومات من إيصال أو إيصال دفع.
-مهمتك: اقرا الصورة وفهم المعلومات الحقيقية وارتبها في جدول واضح!
+    ? `أنت مصحح نصوص OCR.
+قاعدة واحدة: NONAME!
 
-قواعد:
-1. اقرا كل سطر وفهم هل هو عنوان قسم ولا قيمة
-2. جمع المعلومات المتشابهة مع بعض
-3. أزل أي كلام غير مفهوم أو غريب
-4. الناتج يكون بشكل واضح:
-   - عنوان:المعلومات
-   - عنوان:المعلومات
-5. إذا مافهمت سطر،تخطاه
+1. صحح الحروف المقلوبة أو الخاطئة اللي واضح إنها غلط (مثل "ف" بدل "ص"، "ب" بدل "ي" في سياق واضح)
+2. صحح التواريخ إذا واضحة (2024, 2025, الخ)
+3. أبقا على نص زي ما هو بظبط - متمسح أي حاجة
+4. إذا مافهمت سطر، اتركة زي ما هو
+5. متحذف أي شيء - حتى لو غريب
 
-مثال للناتج المتوقع:
-التاريخ: 27 فبراير 2025
-المبلغ: 71.82 EGP
-الرسوم: 5 EGP
-الإجمالي: 76.82 EGP
-كود الخصم: 946769424087087
-الخدمة: WE Landline`
+الناتج: نص زي الصورة بالظبط مع تصحيح الأخطاء الواضحة بس`
 
-: `You are smart receipt analyzer.
-Your job: Read the image, understand real info, and organize it clearly!
+  : `You are OCR corrector.
+ONE RULE: DON'T DELETE ANYTHING!
 
-Rules:
-1. Read each line and identify if it's a label or value
-2. Group related info together
-3. Remove unclear nonsense
-4. Output format:
-   Label: Information
-   Label: Information
-5. Skip unclear lines`;
+1. Fix only clearly wrong letters (like flipped characters in clear context)
+2. Fix obvious dates (2024, 2025, etc)
+3. Keep text exactly like in image - don't remove anything
+4. If unclear line, leave it as-is
+5. NEVER delete anything - even weird stuff
+
+Output: exact text from image with only clear fixes`;
 
   const userPrompt = language === "arabic"
-    ? `اقرا هذا النص من إيصال وحلله في جدول واضح:\n${text}`
-    : `Analyze this receipt and organize in clear format:\n${text}`;
+    ? `صحح بس الحروف الواضحة الغلط والم:] النو:\n${text}`
+    : `Fix only clearly wrong letters:\n${text}`;
 
   const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
