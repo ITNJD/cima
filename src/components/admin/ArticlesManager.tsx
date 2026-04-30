@@ -366,10 +366,6 @@ const ArticlesManager = ({ entityId, entityType, articles, entityName }: Article
       setIsCorrecting(false);
     }
   };
-    } finally {
-      setIsExtracting(false);
-    }
-  };
 
   const handleApplyExtractedTextToEdit = () => {
     setEditContent(extractedText);
