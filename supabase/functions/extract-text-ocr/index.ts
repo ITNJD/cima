@@ -238,10 +238,10 @@ serve(async (req) => {
       settingsMap[setting.content_key] = setting.content_value;
     });
 
-    const groqKey = settingsMap["api_key_groq"];
     const ocrKey = settingsMap["api_key_ocr"];
-    const apiKey = groqKey || ocrKey;
-    const apiUrl = "https://api.groq.com/openai/v1/chat/completions";
+    const groqKey = settingsMap["api_key_groq"];
+    const apiKey = ocrKey || groqKey;
+    const apiUrl = ocrKey ? "https://api.ocr.space/parse/image" : "https://api.groq.com/openai/v1/chat/completions";
 
     console.log(`OCR request: user=${user.email}, image=${imageUrl}, hasKey=${!!apiKey}, key=${apiKey?.slice(0,10)}...`);
 
