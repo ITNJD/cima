@@ -121,12 +121,11 @@ const admin = createClient(supaUrl, supaSvc);
     const ocrKey = map["api_key_ocr"];
     let text = "";
 
-    if (googleKey) {
-      console.log("Trying Google Vision...");
-      try { text = await withRetry("google", () => callGoogleVisionOCR(googleKey, imageUrl)); console.log("Google result:", text?.slice(0,50)); }
-      catch (e1) { console.log("Google failed:", e1.message); if (ocrKey) { try { text = await withRetry("ocrspace", () => callOcrSpaceOCR(ocrKey, imageUrl)); console.log("OCR.space result:", text?.slice(0,50)); } catch (e2) { throw e1; } } else throw e1; }
-    } else if (ocrKey) {
-      text = await withRetry("ocrspace", () => callOcrSpaceOCR(ocrKey, imageUrl));
+    // OCR.space first (working), Google second
+    if (ocrKey) {
+      console.log("Trying OCR.space...");
+      try { text = await withRetry("ocrspace", () => callOcrSpaceOCR(ocrKey, imageUrl)); console.log("OCR result:", text?.slice(0,50)); }
+      catch (e) { console.log("OCR failed:", e.message); }
     } else {
       return new Response(JSON.stringify({ error: "No API key configured" }), { status: 500, headers: corsHeaders });
     }
