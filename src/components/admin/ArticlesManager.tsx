@@ -59,7 +59,8 @@ const correctTextWithAI = async (text: string, language: string): Promise<string
 2. صحح التواريخ إذا وجدت (مثل 2024, 2025, الخ)
 3. أضف علامات الترقيم المناسبة
 4. 不要，改变 المعنى
-5. أرجع النص المصحح فقط بدون شرح`
+5. حافظ على التنسيق والترتيب زي ماهو في الصورة الأصلية
+6. أرجع النص المصحح مع التنسيق الكامل زي الصورة`
 
   : `You are a text correction assistant for OCR-extracted text.
 Tasks:
@@ -67,7 +68,8 @@ Tasks:
 2. Fix dates if found (like 2024, 2025, etc)
 3. Add proper punctuation
 4. Do not change the meaning
-5. Return only the corrected text without explanation`;
+5. Keep the same format and structure as in the original image
+6. Return only the corrected text with full formatting like the image`;
 
   const userPrompt = language === "arabic"
     ? `صحح هذا النص:\n${text}`
