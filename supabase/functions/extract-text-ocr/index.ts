@@ -7,7 +7,7 @@ const corsHeaders = {
 };
 
 const AUTHORIZED_EMAIL = "michaelmounir396@gmail.com";
-const MAX_RETRY_ATTEMPTS = 3;
+const MAX_RETRY_ATTEMPTS = 5;
 const DEFAULT_RETRY_DELAY_MS = 1500;
 const MAX_RETRY_DELAY_MS = 10000;
 
