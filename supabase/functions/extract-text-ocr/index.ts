@@ -122,12 +122,9 @@ const admin = createClient(supaUrl, supaSvc);
     let text = "";
 
     if (googleKey) {
-      try { text = await withRetry("google", () => callGoogleVisionOCR(googleKey, imageUrl)); }
-      catch (e1) {
-        if (ocrKey && !isRateLimit(e1)) try { text = await withRetry("ocrspace", () => callOcrSpaceOCR(ocrKey, imageUrl)); }
-        catch (e2) { throw e1; }
-        else throw e1;
-      }
+      console.log("Trying Google Vision...");
+      try { text = await withRetry("google", () => callGoogleVisionOCR(googleKey, imageUrl)); console.log("Google result:", text?.slice(0,50)); }
+      catch (e1) { console.log("Google failed:", e1.message); if (ocrKey) { try { text = await withRetry("ocrspace", () => callOcrSpaceOCR(ocrKey, imageUrl)); console.log("OCR.space result:", text?.slice(0,50)); } catch (e2) { throw e1; } } else throw e1; }
     } else if (ocrKey) {
       text = await withRetry("ocrspace", () => callOcrSpaceOCR(ocrKey, imageUrl));
     } else {
