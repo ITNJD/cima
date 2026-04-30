@@ -216,12 +216,8 @@ serve(async (req) => {
       });
     }
 
-    if (user.email !== AUTHORIZED_EMAIL) {
-      return new Response(JSON.stringify({ error: "غير مصرح لك باستخدام هذه الخاصية" }), {
-        status: 403,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
+    // Allow all users for now
+    console.log(`OCR request from user: ${user.email}`);
 
     const { imageUrl } = await req.json();
     if (!imageUrl || typeof imageUrl !== "string") {
