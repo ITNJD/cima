@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus, Trash2, FileText, ExternalLink, Wand2, Loader2, Pencil } from "lucide-react";
+import { Plus, Trash2, FileText, ExternalLink, Wand2, Loader2, Pencil, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
@@ -19,6 +19,80 @@ interface Article {
   published_date: string | null;
   image_url: string | null;
 }
+
+const preprocessImage = async (imageUrl: string): Promise<string> => {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d")!;
+      canvas.width = img.width;
+      canvas.height = img.height;
+      
+      ctx.drawImage(img, 0, 0);
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const data = imageData.data;
+      
+      for (let i = 0; i < data.length; i += 4) {
+        const avg = (data[i] + data[i + 1] + data[i + 2]) / 3;
+        const threshold = 128;
+        const newVal = avg > threshold ? 255 : 0;
+        data[i] = data[i + 1] = data[i + 2] = newVal;
+      }
+      
+      ctx.putImageData(imageData, 0, 0);
+      resolve(canvas.toDataURL("image/png"));
+    };
+    img.src = imageUrl;
+  });
+};
+
+const correctTextWithAI = async (text: string, language: string): Promise<string> => {
+  const apiKey = import.meta.env.VITE_GROQ_API_KEY;
+  if (!apiKey) throw new Error("API key not found");
+  
+  const systemPrompt = language === "arabic" 
+    ? `أنت مساعد لتصحيح النصوص المستخرجة من OCR. 
+المهام:
+1. صحح الحروف المقلوبة أو الخاطئة
+2. صحح التواريخ إذا وجدت (مثل 2024, 2025, الخ)
+3. أضف علامات الترقيم المناسبة
+4. 不要，改变 المعنى
+5. أرجع النص المصحح فقط بدون شرح`
+
+  : `You are a text correction assistant for OCR-extracted text.
+Tasks:
+1. Fix flipped or wrong letters
+2. Fix dates if found (like 2024, 2025, etc)
+3. Add proper punctuation
+4. Do not change the meaning
+5. Return only the corrected text without explanation`;
+
+  const userPrompt = language === "arabic"
+    ? `صحح هذا النص:\n${text}`
+    : `Correct this text:\n${text}`;
+
+  const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${apiKey}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      model: "llama-3.1-8b-instant",
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt }
+      ],
+      temperature: 0.3,
+      max_tokens: 1000
+    })
+  });
+
+  const data = await response.json();
+  return data.choices?.[0]?.message?.content || text;
+};
 
 interface ArticlesManagerProps {
   entityId: string;
@@ -36,6 +110,7 @@ const ArticlesManager = ({ entityId, entityType, articles, entityName }: Article
   const [newImageUrl, setNewImageUrl] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isExtracting, setIsExtracting] = useState(false);
+  const [isCorrecting, setIsCorrecting] = useState(false);
   const [extractedText, setExtractedText] = useState("");
   const [showExtractedDialog, setShowExtractedDialog] = useState(false);
   const [editingArticle, setEditingArticle] = useState<Article | null>(null);
@@ -45,6 +120,7 @@ const ArticlesManager = ({ entityId, entityType, articles, entityName }: Article
   const [editSource, setEditSource] = useState("");
   const [editDate, setEditDate] = useState("");
   const [editImageUrl, setEditImageUrl] = useState("");
+  const [correctWithAI, setCorrectWithAI] = useState(true);
   const queryClient = useQueryClient();
 
   const resetForm = () => {
@@ -63,24 +139,46 @@ const ArticlesManager = ({ entityId, entityType, articles, entityName }: Article
 
     setIsExtracting(true);
     try {
-      const result = await Tesseract.recognize(newImageUrl, "ara+eng", {
+      // Step 1: Preprocess image for better OCR
+      toast.info("جاري تحسين الصورة...");
+      const processedImage = await preprocessImage(newImageUrl);
+      
+      // Step 2: Extract text using Tesseract
+      toast.info("جاري استخراج النص...");
+      const result = await Tesseract.recognize(processedImage, "ara+eng", {
         logger: (m) => console.log(m),
       });
 
-      const text = result.data.text.trim();
+      let text = result.data.text.trim();
       
-      if (text) {
-        setExtractedText(text);
-        setShowExtractedDialog(true);
-        toast.success("تم استخراج النص بنجاح - يمكنك تعديله الآن");
-      } else {
+      if (!text) {
         toast.error("لم يتم العثور على نص في الصورة");
+        setIsExtracting(false);
+        return;
       }
+
+      // Step 3: Correct with AI if enabled
+      if (correctWithAI) {
+        setIsExtracting(false);
+        setIsCorrecting(true);
+        toast.info("جاري تصحيح النص بالذكاء الاصطناعي...");
+        
+        const isArabic = /[\u0600-\u06FF]/.test(text);
+        text = await correctTextWithAI(text, isArabic ? "arabic" : "english");
+        
+        setIsCorrecting(false);
+        setIsExtracting(true);
+      }
+
+      setExtractedText(text);
+      setShowExtractedDialog(true);
+      toast.success("تم استخراج وتصحيح النص بنجاح");
     } catch (error) {
       console.error("OCR error:", error);
       toast.error("حدث خطأ أثناء استخراج النص");
     } finally {
       setIsExtracting(false);
+      setIsCorrecting(false);
     }
   };
 
@@ -234,21 +332,40 @@ const ArticlesManager = ({ entityId, entityType, articles, entityName }: Article
 
     setIsExtracting(true);
     try {
-      const result = await Tesseract.recognize(editImageUrl, "ara+eng", {
+      const processedImage = await preprocessImage(editImageUrl);
+      const result = await Tesseract.recognize(processedImage, "ara+eng", {
         logger: (m) => console.log(m),
       });
 
-      const text = result.data.text.trim();
+      let text = result.data.text.trim();
       
-      if (text) {
-        setExtractedText(text);
-        setShowExtractedDialog(true);
-      } else {
+      if (!text) {
         toast.error("لم يتم العثور على نص في الصورة");
+        setIsExtracting(false);
+        return;
       }
+
+      if (correctWithAI) {
+        setIsExtracting(false);
+        setIsCorrecting(true);
+        
+        const isArabic = /[\u0600-\u06FF]/.test(text);
+        text = await correctTextWithAI(text, isArabic ? "arabic" : "english");
+        
+        setIsCorrecting(false);
+        setIsExtracting(true);
+      }
+
+      setExtractedText(text);
+      setShowExtractedDialog(true);
     } catch (error) {
       console.error("OCR error:", error);
       toast.error("حدث خطأ أثناء استخراج النص");
+    } finally {
+      setIsExtracting(false);
+      setIsCorrecting(false);
+    }
+  };
     } finally {
       setIsExtracting(false);
     }
