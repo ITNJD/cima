@@ -131,17 +131,17 @@ async function callOcrSpace(apiUrl: string, apiKey: string, imageUrl: string): P
     throw new Error("لم يتم تكوين مفتاح OCR.space");
   }
 
-  const endpoint = apiUrl || "https://api.ocr.space/parse/image";
+  const endpoint = "https://api.ocr.space/parse/image";
   const formData = new FormData();
   formData.append("url", imageUrl);
-  formData.append("language", "Arabic");
-  formData.append("isOverlayRequired", "false");
-  formData.append("OCREngine", "2");
-
+  
   const response = await fetch(endpoint, {
     method: "POST",
-    headers: { apikey: apiKey },
-    body: formData,
+    headers: { 
+      apikey: apiKey,
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: `url=${encodeURIComponent(imageUrl)}&language=Ara&isOverlayRequired=false&OCREngine=2`,
   });
 
   if (!response.ok) {
