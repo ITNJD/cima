@@ -36,9 +36,9 @@ type Message = {
   content: string;
 };
 
-const CHAT_URL = "https://openrouter.ai/api/v1/chat/completions";
-const OPENROUTER_API_KEY = import.meta.env.VITE_OPENROUTER_API_KEY;
-const DEFAULT_API_KEY = OPENROUTER_API_KEY || "";
+const CHAT_URL = "https://api.groq.com/openai/v1/chat/completions";
+const GROQ_API_KEY = import.meta.env.VITE_GROQ_API_KEY;
+const DEFAULT_API_KEY = GROQ_API_KEY || "";
 
 const systemPrompt = `أنت مساعد ذكي متخصص في السينما العربية. أنت تعرف كل شيء عن الأفلام العربية والفنانين والمخرجين والمهرجانات السينمائية العربية.
 
@@ -72,7 +72,7 @@ const VoiceAssistant = () => {
 
   useEffect(() => {
     if (siteContent?.list) {
-      const apiKeySetting = siteContent.list.find((item) => item.content_key === "api_key_gemini");
+      const apiKeySetting = siteContent.list.find((item) => item.content_key === "api_key_groq") || siteContent.list.find((item) => item.content_key === "api_key_openrouter");
       const envKey = apiKeySetting?.content_value || DEFAULT_API_KEY;
       if (envKey) setApiKey(envKey);
     }
@@ -148,7 +148,7 @@ const VoiceAssistant = () => {
 
     try {
       if (!apiKey) {
-        throw new Error("GEMINI_API_KEY غير موجود");
+        throw new Error("API_KEY غير موجود");
       }
 
       const resp = await fetch(CHAT_URL, {
@@ -156,11 +156,9 @@ const VoiceAssistant = () => {
         headers: {
           "Authorization": `Bearer ${apiKey}`,
           "Content-Type": "application/json",
-          "HTTP-Referer": "https://ixvaxsrtpphfebuccopf.supabase.co",
-          "X-Title": "CIMA"
         },
         body: JSON.stringify({
-          model: "meta-llama/llama-3.1-8b-instruct",
+          model: "llama-3.1-70b-versatile",
           messages: [
             { role: "system", content: systemPrompt },
             ...messages,
