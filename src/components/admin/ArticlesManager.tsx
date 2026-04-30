@@ -8,6 +8,7 @@ import { Plus, Trash2, FileText, ExternalLink, Wand2, Loader2, Pencil } from "lu
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
+import Tesseract from "tesseract.js";
 import ImageUploader from "./ImageUploader";
 
 interface Article {
@@ -62,18 +63,18 @@ const ArticlesManager = ({ entityId, entityType, articles, entityName }: Article
 
     setIsExtracting(true);
     try {
-      const { data, error } = await supabase.functions.invoke("extract-text-ocr", {
-        body: { imageUrl: newImageUrl },
+      const result = await Tesseract.recognize(newImageUrl, "ara+eng", {
+        logger: (m) => console.log(m),
       });
 
-      if (error) throw error;
-
-      if (data.success && data.text) {
-        setExtractedText(data.text);
+      const text = result.data.text.trim();
+      
+      if (text) {
+        setExtractedText(text);
         setShowExtractedDialog(true);
         toast.success("تم استخراج النص بنجاح - يمكنك تعديله الآن");
       } else {
-        toast.error(data.error || "لم يتم العثور على نص في الصورة");
+        toast.error("لم يتم العثور على نص في الصورة");
       }
     } catch (error) {
       console.error("OCR error:", error);
@@ -233,17 +234,17 @@ const ArticlesManager = ({ entityId, entityType, articles, entityName }: Article
 
     setIsExtracting(true);
     try {
-      const { data, error } = await supabase.functions.invoke("extract-text-ocr", {
-        body: { imageUrl: editImageUrl },
+      const result = await Tesseract.recognize(editImageUrl, "ara+eng", {
+        logger: (m) => console.log(m),
       });
 
-      if (error) throw error;
-
-      if (data.success && data.text) {
-        setExtractedText(data.text);
+      const text = result.data.text.trim();
+      
+      if (text) {
+        setExtractedText(text);
         setShowExtractedDialog(true);
       } else {
-        toast.error(data.error || "لم يتم العثور على نص في الصورة");
+        toast.error("لم يتم العثور على نص في الصورة");
       }
     } catch (error) {
       console.error("OCR error:", error);
