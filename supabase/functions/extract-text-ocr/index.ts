@@ -69,6 +69,7 @@ const admin = createClient(supaUrl, supaSvc);
 
     return new Response(JSON.stringify({ success: true, text }), { headers: corsHeaders });
   } catch (e) {
-    return new Response(JSON.stringify({ error: e.message }), { status: 500, headers: corsHeaders });
+    console.error("OCR catch error:", e);
+    return new Response(JSON.stringify({ error: "Server error: " + e.message, stack: e.stack }), { status: 500, headers: corsHeaders });
   }
 });
