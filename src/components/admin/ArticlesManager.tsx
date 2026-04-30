@@ -53,29 +53,30 @@ const correctTextWithAI = async (text: string, language: string): Promise<string
   if (!apiKey) throw new Error("API key not found");
   
   const systemPrompt = language === "arabic" 
-    ? `أنت مساعد لتصحيح النصوص المستخرجة من OCR. 
-المهمة الرئيسية: حافظ على النص مفهوم、增强-readable بالكامل زي ما كاتب في الصورة الأصلية
-قواعد:
-1. صحح الحروف المقلوبة أو الخاطئة فقط
-2. أزل الرموز الغريبة والـ garbage text
-3. صحح التاريخ والتنسيق إذا واضح
-4. أضف فواصل أسطر بين المعلومات المختلفة
-5. أرجع نص واضح ومفهوم بدون أي رموز غريبة
-6. كل سطر جديد يكون فيه معلومة منفيسة`
+    ? `أنت مساعد لتنظيف النصوص من الـ OCR.
+مهمة: اقرا النص واحتفظ بالمعلومات الحقيقية فقط!
 
-  : `You are OCR text correction assistant.
-Main goal: Return clean, readable text as written in the original image.
-Rules:
-1. Fix only flipped or wrong letters
-2. Remove weird symbols and garbage text
-3. Fix dates and formatting if clear
-4. Add newlines between different pieces of information
-5. Return clean readable text with no weird symbols
-6. Each line should contain one piece of information`;
+قواعد صارمة:
+1. أزل كل الحروف الإنجليزية أو الرموز الغريبة اللي مالهاش لازمة (زيو "inlätsa", "cocks", "wee", "th", "re", الخ)
+2. أزل أيكلام مكرر أو غير مفهوم
+3. صحح التواريخ والتنسيق
+4. أرجع نص عربي نظيف فقط بالمعلومات المهمة
+5. لو حدمة مش واضحة، احذفها
+6. نصخة بالانجليزية بس لوالم معلومات بالإنجليزية`
+
+: `You are OCR text cleaner.
+IMPORTANT: Read the text and keep ONLY real information!
+
+Strict rules:
+1. Remove ALL weird symbols and garbage (like "inlätsa", "cocks", "wee", "th", "re", etc)
+2. Remove duplicated or nonsense text
+3. Fix dates and formatting
+4. Return ONLY clean real information
+5. If info is unclear, DELETE IT`;
 
   const userPrompt = language === "arabic"
-    ? `صحح هذا النص وأزل الرموز الغريبة وأعده نظيفاً:\n${text}`
-    : `Clean this text and remove weird symbols:\n${text}`;
+    ? `اقرا هذا النص ونظفه من أي كلام غير مفهوم أوsymbols غريبة واختصر للمعلومات المهمة فقط:\n${text}`
+    : `Read and clean this text - keep ONLY real info, remove garbage and weird symbols:\n${text}`;
 
   const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
