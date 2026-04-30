@@ -103,14 +103,19 @@ serve(async (req) => {
     const supa = createClient(supaUrl, supaAnon, { global: { headers: { Authorization: auth } } });
     const { data: { user }, error: uerr } = await supa.auth.getUser();
     if (uerr || !user) return new Response(JSON.stringify({ error: "Invalid session" }), { status: 401, headers: corsHeaders });
+    console.log("User:", user.email);
 
     const { imageUrl } = await req.json();
     if (!imageUrl) return new Response(JSON.stringify({ error: "Image URL required" }), { status: 400, headers: corsHeaders });
+    console.log("Image URL:", imageUrl);
 
-    const admin = createClient(supaUrl, supaSvc);
+const admin = createClient(supaUrl, supaSvc);
+    console.log("Querying settings...");
     const { data: settings } = await admin.from("site_content").select("content_key, content_value").in("content_key", ["api_key_google", "api_key_ocr"]);
+    console.log("Settings found:", settings?.length);
+
     const map: Record<string, string> = {};
-    settings?.forEach((s: any) => map[s.content_key] = s.content_value);
+    settings?.forEach((s: any) => { map[s.content_key] = s.content_value; console.log("Loaded:", s.content_key); });
 
     const googleKey = map["api_key_google"];
     const ocrKey = map["api_key_ocr"];
@@ -132,6 +137,7 @@ serve(async (req) => {
     return new Response(JSON.stringify({ success: true, text }), { headers: corsHeaders });
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Unknown error";
+    console.error("Error:", msg);
     return new Response(JSON.stringify({ error: msg }), { status: 500, headers: corsHeaders });
   }
 });
