@@ -77,10 +77,16 @@ async function callGoogleVisionOCR(apiKey: string, imageUrl: string): Promise<st
 }
 
 async function callOcrSpaceOCR(apiKey: string, imageUrl: string): Promise<string> {
+  const formData = new FormData();
+  formData.append("url", imageUrl);
+  formData.append("language", "eng");
+  formData.append("isOverlayRequired", "false");
+  formData.append("OCREngine", "2");
+
   const res = await fetch("https://api.ocr.space/parse/image", {
     method: "POST",
-    headers: { apikey: apiKey, "Content-Type": "application/x-www-form-urlencoded" },
-    body: `url=${encodeURIComponent(imageUrl)}&isOverlayRequired=false&OCREngine=2`
+    headers: { apikey: apiKey },
+    body: formData
   });
 
   if (!res.ok) throw new Error(`OCR.space error: ${res.status}`);
