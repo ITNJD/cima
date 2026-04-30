@@ -69,72 +69,44 @@ function getRetryDelayMs(attempt: number, retryAfterMs?: number): number {
   return Math.min(DEFAULT_RETRY_DELAY_MS * 2 ** (attempt - 1), MAX_RETRY_DELAY_MS);
 }
 
-function buildUrlWithApiKey(url: string, apiKey: string): string {
-  const separator = url.includes("?") ? "&" : "?";
-  return `${url}${separator}key=${encodeURIComponent(apiKey)}`;
-}
-
-function detectApiType(url: string): string {
-  if (!url) return "lovable";
-  if (url.includes("generativelanguage.googleapis.com")) return "google-genai";
-  if (url.includes("vision.googleapis.com")) return "google-vision";
-  if (url.includes("cognitiveservices.azure.com")) return "azure";
-  if (url.includes("api.ocr.space")) return "ocrspace";
-  return "openai-compatible";
-}
-
-function isRateLimitError(error: unknown): error is HttpError {
-  return error instanceof HttpError && error.status === 429;
-}
-
-async function withRateLimitRetry<T>(provider: string, callback: () => Promise<T>, maxAttempts = MAX_RETRY_ATTEMPTS): Promise<T> {
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    try {
-      return await callback();
-    } catch (error) {
-      if (!isRateLimitError(error) || attempt === maxAttempts) {
-        throw error;
-      }
-
-      const delay = getRetryDelayMs(attempt, error.retryAfterMs);
-      console.warn(`Rate limit from ${provider}; retrying in ${delay}ms (attempt ${attempt}/${maxAttempts})`);
-      await sleep(delay);
+function fetchImageAsBase64(imageUrl: string): Promise<{ base64: string; mimeType: string }> {
+  return new Promise(async (resolve, reject) => {
+    const response = await fetch(imageUrl);
+    if (!response.ok) {
+      reject(new Error("فشل في تحميل الصورة"));
+      return;
     }
-  }
 
-  throw new Error("OCR retry attempts exceeded");
+    const buffer = await response.arrayBuffer();
+    const base64 = btoa(String.fromCharCode(...new Uint8Array(buffer)));
+    const mimeType = response.headers.get("content-type") || "image/png";
+
+    resolve({ base64, mimeType });
+  });
 }
 
-async function fetchImageAsBase64(imageUrl: string): Promise<{ base64: string; mimeType: string }> {
-  const response = await fetch(imageUrl);
-  if (!response.ok) {
-    throw new Error("فشل في تحميل الصورة");
-  }
-
-  const buffer = await response.arrayBuffer();
-  const base64 = btoa(String.fromCharCode(...new Uint8Array(buffer)));
-  const mimeType = response.headers.get("content-type") || "image/png";
-
-  return { base64, mimeType };
-}
-
-async function callGoogleGenAI(apiUrl: string, apiKey: string, imageUrl: string): Promise<string> {
+async function callGroqOCR(apiUrl: string, apiKey: string, imageUrl: string): Promise<string> {
   if (!apiKey) {
-    throw new Error("لم يتم تكوين مفتاح Google Gemini");
+    throw new Error("لم يتم تكوين مفتاح Groq");
   }
 
-  const googleApiUrl = apiUrl.replace(/models\/[^:]+:/, "models/gemini-2.0-flash:");
   const { base64, mimeType } = await fetchImageAsBase64(imageUrl);
 
-  const response = await fetch(buildUrlWithApiKey(googleApiUrl, apiKey), {
+  const response = await fetch(apiUrl, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Authorization": `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
     body: JSON.stringify({
-      contents: [
+      model: "llama-3.1-8b-instant",
+      messages: [
+        { role: "system", content: SYSTEM_PROMPT },
         {
-          parts: [
-            { text: `${SYSTEM_PROMPT}\n\n${USER_PROMPT}` },
-            { inline_data: { mime_type: mimeType, data: base64 } },
+          role: "user",
+          content: [
+            { type: "text", text: USER_PROMPT },
+            { type: "image_url", image_url: { url: `data:${mimeType};base64,${base64}` } },
           ],
         },
       ],
@@ -143,128 +115,17 @@ async function callGoogleGenAI(apiUrl: string, apiKey: string, imageUrl: string)
 
   if (!response.ok) {
     const errorText = await response.text();
-    console.error("Google GenAI error:", response.status, errorText);
+    console.error("Groq OCR error:", response.status, errorText);
 
     if (response.status === 429) {
       throw new HttpError(429, "تم تجاوز حد الطلبات، يرجى المحاولة لاحقاً", parseRetryAfterMs(response.headers, errorText));
     }
 
-    throw new Error(`Google API error: ${response.status} - ${errorText}`);
+    throw new Error(`Groq error: ${response.status} - ${errorText}`);
   }
 
   const data = await response.json();
-  return data.candidates?.[0]?.content?.parts?.[0]?.text || "";
-}
-
-async function callGoogleVision(apiUrl: string, apiKey: string, imageUrl: string): Promise<string> {
-  if (!apiKey) {
-    throw new Error("لم يتم تكوين مفتاح Google Vision");
-  }
-
-  const { base64 } = await fetchImageAsBase64(imageUrl);
-  const endpoint = buildUrlWithApiKey(apiUrl, apiKey);
-
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      requests: [
-        {
-          image: { content: base64 },
-          features: [{ type: "TEXT_DETECTION" }],
-          imageContext: { languageHints: ["ar", "en"] },
-        },
-      ],
-    }),
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    console.error("Google Vision error:", response.status, errorText);
-
-    if (response.status === 429) {
-      throw new HttpError(429, "تم تجاوز حد الطلبات، يرجى المحاولة لاحقاً", parseRetryAfterMs(response.headers, errorText));
-    }
-
-    throw new Error(`Google Vision error: ${response.status} - ${errorText}`);
-  }
-
-  const data = await response.json();
-  return data.responses?.[0]?.fullTextAnnotation?.text || data.responses?.[0]?.textAnnotations?.[0]?.description || "";
-}
-
-async function callAzureVision(apiUrl: string, apiKey: string, imageUrl: string): Promise<string> {
-  if (!apiKey) {
-    throw new Error("لم يتم تكوين مفتاح Azure Vision");
-  }
-
-  const analyzeUrl = apiUrl.endsWith("/") ? `${apiUrl}read/analyze` : `${apiUrl}/read/analyze`;
-  const submitResponse = await fetch(`${analyzeUrl}?api-version=2023-04-01-preview`, {
-    method: "POST",
-    headers: {
-      "Ocp-Apim-Subscription-Key": apiKey,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ url: imageUrl }),
-  });
-
-  if (!submitResponse.ok) {
-    const errorText = await submitResponse.text();
-    console.error("Azure submit error:", submitResponse.status, errorText);
-
-    if (submitResponse.status === 429) {
-      throw new HttpError(429, "تم تجاوز حد الطلبات، يرجى المحاولة لاحقاً", parseRetryAfterMs(submitResponse.headers, errorText));
-    }
-
-    throw new Error(`Azure Vision error: ${submitResponse.status} - ${errorText}`);
-  }
-
-  const operationLocation = submitResponse.headers.get("Operation-Location");
-  if (!operationLocation) {
-    throw new Error("Azure did not return operation location");
-  }
-
-  let result: any = null;
-
-  for (let i = 0; i < 10; i++) {
-    await sleep(1500);
-
-    const pollResponse = await fetch(operationLocation, {
-      headers: { "Ocp-Apim-Subscription-Key": apiKey },
-    });
-
-    if (!pollResponse.ok) {
-      const errorText = await pollResponse.text();
-      console.error("Azure poll error:", pollResponse.status, errorText);
-
-      if (pollResponse.status === 429) {
-        throw new HttpError(429, "تم تجاوز حد الطلبات، يرجى المحاولة لاحقاً", parseRetryAfterMs(pollResponse.headers, errorText));
-      }
-
-      throw new Error(`Azure polling error: ${pollResponse.status} - ${errorText}`);
-    }
-
-    result = await pollResponse.json();
-    if (result.status === "succeeded") {
-      break;
-    }
-    if (result.status === "failed") {
-      throw new Error("Azure OCR failed");
-    }
-  }
-
-  if (!result || result.status !== "succeeded") {
-    throw new Error("Azure OCR timed out");
-  }
-
-  const lines: string[] = [];
-  result.analyzeResult?.readResults?.forEach((page: any) => {
-    page.lines?.forEach((line: any) => {
-      lines.push(line.text);
-    });
-  });
-
-  return lines.join("\n");
+  return data.choices?.[0]?.message?.content || "";
 }
 
 async function callOcrSpace(apiUrl: string, apiKey: string, imageUrl: string): Promise<string> {
@@ -304,67 +165,26 @@ async function callOcrSpace(apiUrl: string, apiKey: string, imageUrl: string): P
   return data.ParsedResults?.map((result: any) => result.ParsedText).join("\n") || "";
 }
 
-async function callOpenAICompatible(apiUrl: string, apiKey: string, imageUrl: string): Promise<string> {
-  const url = apiUrl || "https://ai.gateway.lovable.dev/v1/chat/completions";
-  const key = apiKey || Deno.env.get("LOVABLE_API_KEY");
-
-  if (!key) {
-    throw new Error("لم يتم تكوين مفتاح API للـ OCR");
-  }
-
-  const response = await fetch(url, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${key}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: "google/gemini-2.5-flash",
-      messages: [
-        { role: "system", content: SYSTEM_PROMPT },
-        {
-          role: "user",
-          content: [
-            { type: "text", text: USER_PROMPT },
-            { type: "image_url", image_url: { url: imageUrl } },
-          ],
-        },
-      ],
-    }),
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    console.error("OpenAI-compatible error:", response.status, errorText);
-
-    if (response.status === 429) {
-      throw new HttpError(429, "تم تجاوز حد الطلبات، يرجى المحاولة لاحقاً", parseRetryAfterMs(response.headers, errorText));
-    }
-
-    if (response.status === 402) {
-      throw new HttpError(402, "يرجى إضافة رصيد إلى حساب AI");
-    }
-
-    throw new Error(`AI gateway error: ${response.status} - ${errorText}`);
-  }
-
-  const data = await response.json();
-  return data.choices?.[0]?.message?.content || "";
+function isRateLimitError(error: unknown): error is HttpError {
+  return error instanceof HttpError && error.status === 429;
 }
 
-async function extractWithProvider(apiType: string, apiUrl: string, apiKey: string, imageUrl: string): Promise<string> {
-  switch (apiType) {
-    case "google-genai":
-      return callGoogleGenAI(apiUrl, apiKey, imageUrl);
-    case "google-vision":
-      return callGoogleVision(apiUrl, apiKey, imageUrl);
-    case "azure":
-      return callAzureVision(apiUrl, apiKey, imageUrl);
-    case "ocrspace":
-      return callOcrSpace(apiUrl, apiKey, imageUrl);
-    default:
-      return callOpenAICompatible(apiUrl, apiKey, imageUrl);
+async function withRateLimitRetry<T>(provider: string, callback: () => Promise<T>, maxAttempts = MAX_RETRY_ATTEMPTS): Promise<T> {
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      return await callback();
+    } catch (error) {
+      if (!isRateLimitError(error) || attempt === maxAttempts) {
+        throw error;
+      }
+
+      const delay = getRetryDelayMs(attempt, error.retryAfterMs);
+      console.warn(`Rate limit from ${provider}; retrying in ${delay}ms (attempt ${attempt}/${maxAttempts})`);
+      await sleep(delay);
+    }
   }
+
+  throw new Error("OCR retry attempts exceeded");
 }
 
 serve(async (req) => {
@@ -389,10 +209,7 @@ serve(async (req) => {
       global: { headers: { Authorization: authHeader } },
     });
 
-    const {
-      data: { user },
-      error: userError,
-    } = await supabase.auth.getUser();
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
 
     if (userError || !user) {
       return new Response(JSON.stringify({ error: "جلسة غير صالحة، يرجى تسجيل الدخول مجدداً" }), {
@@ -420,38 +237,42 @@ serve(async (req) => {
     const { data: apiSettings } = await adminClient
       .from("site_content")
       .select("content_key, content_value")
-      .in("content_key", ["api_url_ocr", "api_key_ocr"]);
+      .in("content_key", ["api_key_groq", "api_key_ocr"]);
 
     const settingsMap: Record<string, string> = {};
     apiSettings?.forEach((setting: any) => {
       settingsMap[setting.content_key] = setting.content_value;
     });
 
-    const customApiUrl = settingsMap["api_url_ocr"] || "";
-    const customApiKey = settingsMap["api_key_ocr"] || "";
-    const hasCustomProvider = Boolean(customApiUrl);
-    const apiType = detectApiType(customApiUrl);
+    const groqKey = settingsMap["api_key_groq"];
+    const ocrKey = settingsMap["api_key_ocr"];
+    const apiKey = groqKey || ocrKey;
+    const apiUrl = "https://api.groq.com/openai/v1/chat/completions";
 
-    console.log(`OCR request: type=${apiType}, customProvider=${hasCustomProvider}, user=${user.email}, image=${imageUrl}`);
+    console.log(`OCR request: user=${user.email}, image=${imageUrl}, hasKey=${!!apiKey}`);
 
     let extractedText = "";
 
-    if (hasCustomProvider) {
+    if (apiKey) {
       try {
-        extractedText = await withRateLimitRetry(apiType, () => extractWithProvider(apiType, customApiUrl, customApiKey, imageUrl));
+        extractedText = await withRateLimitRetry("groq", () => callGroqOCR(apiUrl, apiKey, imageUrl));
       } catch (error) {
-        if (!isRateLimitError(error)) {
+        console.error("Groq OCR error:", error);
+        if (ocrKey && !isRateLimitError(error)) {
+          try {
+            extractedText = await withRateLimitRetry("ocrspace", () => callOcrSpace("", ocrKey, imageUrl));
+          } catch (e) {
+            throw error;
+          }
+        } else {
           throw error;
         }
-
-        console.warn(`Provider ${apiType} hit rate limit, falling back to Lovable AI`);
-        extractedText = await withRateLimitRetry("lovable-ai", () => callOpenAICompatible("", "", imageUrl), 2);
       }
     } else {
-      extractedText = await withRateLimitRetry("lovable-ai", () => callOpenAICompatible("", "", imageUrl), 2);
+      throw new Error("لم يتم تكوين مفتاح API للـ OCR");
     }
 
-    console.log(`Text extracted successfully using ${hasCustomProvider ? apiType : "lovable-ai"}`);
+    console.log(`Text extracted successfully`);
 
     return new Response(JSON.stringify({ success: true, text: extractedText }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
