@@ -52,31 +52,42 @@ const correctTextWithAI = async (text: string, language: string): Promise<string
   const apiKey = import.meta.env.VITE_GROQ_API_KEY;
   if (!apiKey) throw new Error("API key not found");
   
-  const systemPrompt = language === "arabic" 
-    ? `أنت مساعد لتنظيف النصوص من الـ OCR.
-مهمة: اقرا النص واحتفظ بالمعلومات الحقيقية فقط!
+const systemPrompt = language === "arabic" 
+    ? `أنت محلل ذكي للمعلومات من إيصال أو إيصال دفع.
+مهمتك: اقرا الصورة وفهم المعلومات الحقيقية وارتبها في جدول واضح!
 
-قواعد صارمة:
-1. أزل كل الحروف الإنجليزية أو الرموز الغريبة اللي مالهاش لازمة (زيو "inlätsa", "cocks", "wee", "th", "re", الخ)
-2. أزل أيكلام مكرر أو غير مفهوم
-3. صحح التواريخ والتنسيق
-4. أرجع نص عربي نظيف فقط بالمعلومات المهمة
-5. لو حدمة مش واضحة، احذفها
-6. نصخة بالانجليزية بس لوالم معلومات بالإنجليزية`
+قواعد:
+1. اقرا كل سطر وفهم هل هو عنوان قسم ولا قيمة
+2. جمع المعلومات المتشابهة مع بعض
+3. أزل أي كلام غير مفهوم أو غريب
+4. الناتج يكون بشكل واضح:
+   - عنوان:المعلومات
+   - عنوان:المعلومات
+5. إذا مافهمت سطر،تخطاه
 
-: `You are OCR text cleaner.
-IMPORTANT: Read the text and keep ONLY real information!
+مثال للناتج المتوقع:
+التاريخ: 27 فبراير 2025
+المبلغ: 71.82 EGP
+الرسوم: 5 EGP
+الإجمالي: 76.82 EGP
+كود الخصم: 946769424087087
+الخدمة: WE Landline`
 
-Strict rules:
-1. Remove ALL weird symbols and garbage (like "inlätsa", "cocks", "wee", "th", "re", etc)
-2. Remove duplicated or nonsense text
-3. Fix dates and formatting
-4. Return ONLY clean real information
-5. If info is unclear, DELETE IT`;
+: `You are smart receipt analyzer.
+Your job: Read the image, understand real info, and organize it clearly!
+
+Rules:
+1. Read each line and identify if it's a label or value
+2. Group related info together
+3. Remove unclear nonsense
+4. Output format:
+   Label: Information
+   Label: Information
+5. Skip unclear lines`;
 
   const userPrompt = language === "arabic"
-    ? `اقرا هذا النص ونظفه من أي كلام غير مفهوم أوsymbols غريبة واختصر للمعلومات المهمة فقط:\n${text}`
-    : `Read and clean this text - keep ONLY real info, remove garbage and weird symbols:\n${text}`;
+    ? `اقرا هذا النص من إيصال وحلله في جدول واضح:\n${text}`
+    : `Analyze this receipt and organize in clear format:\n${text}`;
 
   const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
