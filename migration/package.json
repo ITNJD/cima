@@ -1,0 +1,15 @@
+{
+  "name": "supabase-migration-scapfold",
+  "version": "0.1.0",
+  "private": true,
+  "type": "commonjs",
+  "description": "Full Supabase project migration tool (tables, auth, storage)",
+  "main": "migrate_full.js",
+  "scripts": {
+    "migrate": "node migrate_full.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.4",
+    "pg": "^8.0.0"
+  }
+}
