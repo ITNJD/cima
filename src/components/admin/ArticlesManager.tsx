@@ -27,20 +27,35 @@ const preprocessImage = async (imageUrl: string): Promise<string> => {
     img.onload = () => {
       const canvas = document.createElement("canvas");
       const ctx = canvas.getContext("2d")!;
-      canvas.width = img.width;
-      canvas.height = img.height;
-      
-      ctx.drawImage(img, 0, 0);
+
+      // Upscale small images – Tesseract works best at higher resolution
+      const maxDim = Math.max(img.width, img.height);
+      const scale = maxDim < 1200 ? Math.min(2.5, 2000 / maxDim) : 1;
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
       const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
       const data = imageData.data;
-      
+
+      // Perceptual grayscale + contrast enhancement — NO binary threshold
       for (let i = 0; i < data.length; i += 4) {
-        const avg = (data[i] + data[i + 1] + data[i + 2]) / 3;
-        const threshold = 128;
-        const newVal = avg > threshold ? 255 : 0;
-        data[i] = data[i + 1] = data[i + 2] = newVal;
+        const r = data[i], g = data[i + 1], b = data[i + 2];
+
+        // Weighted luminance (human eye is more sensitive to green)
+        const gray = 0.299 * r + 0.587 * g + 0.114 * b;
+
+        // Contrast stretch: push darks darker, lights lighter
+        const contrast = 1.5;
+        const enhanced = ((gray / 255 - 0.5) * contrast + 0.5) * 255;
+        const clamped = Math.round(Math.max(0, Math.min(255, enhanced)));
+
+        data[i] = data[i + 1] = data[i + 2] = clamped;
       }
-      
+
       ctx.putImageData(imageData, 0, 0);
       resolve(canvas.toDataURL("image/png"));
     };
@@ -53,31 +68,35 @@ const correctTextWithAI = async (text: string, language: string): Promise<string
   if (!apiKey) throw new Error("API key not found");
   
 const systemPrompt = language === "arabic" 
-    ? `أنت مصحح نصوص OCR.
-قاعدة واحدة: NONAME!
+    ? `أنت مصحح نصوص OCR احترافي للغة العربية.
+القاعدة الذهبية: لا تحذف أي نص أبداً مهما كان!
 
-1. صحح الحروف المقلوبة أو الخاطئة اللي واضح إنها غلط (مثل "ف" بدل "ص"، "ب" بدل "ي" في سياق واضح)
-2. صحح التواريخ إذا واضحة (2024, 2025, الخ)
-3. أبقا على نص زي ما هو بظبط - متمسح أي حاجة
-4. إذا مافهمت سطر، اتركة زي ما هو
-5. متحذف أي شيء - حتى لو غريب
+تعليماتك:
+1. صحح الحروف المقلوبة أو الناقصة اللي واضح إنها غلط (مثلاً "ف" مكان "ص"، "ب" مكان "ي"، "ك" مكان "ل" - بناءً على سياق الكلمة)
+2. صحح الكلمات المقطعة أو المدمجة خطأ (مثلاً "الم سلسل" → "المسلسل")
+3. صحح التواريخ والأرقام إذا كانت واضحة
+4. حافظ على تنسيق النص الأصلي (السطور، الفقرات، المسافات بين الكلمات)
+5. إذا في سطر مش مفهوم، اتركه زي ما هو بالضبط
+6. لا تحذف أي حرف أو كلمة أو سطر - حتى لو شكله غريب
 
-الناتج: نص زي الصورة بالظبط مع تصحيح الأخطاء الواضحة بس`
+أخرج النص المصحح فقط بدون أي تعليقات.`
 
-  : `You are OCR corrector.
-ONE RULE: DON'T DELETE ANYTHING!
+  : `You are a professional OCR corrector.
+GOLDEN RULE: NEVER delete any text — no matter what!
 
-1. Fix only clearly wrong letters (like flipped characters in clear context)
-2. Fix obvious dates (2024, 2025, etc)
-3. Keep text exactly like in image - don't remove anything
-4. If unclear line, leave it as-is
-5. NEVER delete anything - even weird stuff
+Instructions:
+1. Fix clearly wrong/flipped letters based on word context
+2. Fix words that were incorrectly split or merged
+3. Fix obvious dates and numbers
+4. Preserve original formatting (lines, paragraphs, spacing)
+5. If a line is unclear, leave it exactly as-is
+6. Do NOT delete any character, word, or line
 
-Output: exact text from image with only clear fixes`;
+Output the corrected text only, no commentary.`;
 
   const userPrompt = language === "arabic"
-    ? `صحح بس الحروف الواضحة الغلط والم:] النو:\n${text}`
-    : `Fix only clearly wrong letters:\n${text}`;
+    ? `صحح النص التالي (لا تحذف أي شيء):\n${text}`
+    : `Fix this OCR text (do NOT delete anything):\n${text}`;
 
   const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
