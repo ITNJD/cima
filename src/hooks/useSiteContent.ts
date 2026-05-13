@@ -79,6 +79,7 @@ export const useCreateContent = () => {
         .from("site_content")
         .insert({
           content_key: key,
+          content_type: "text",
           content_value: value,
           description: description || null,
         });
