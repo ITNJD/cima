@@ -8,6 +8,7 @@ import { Plus, Trash2, FileText, ExternalLink, Wand2, Loader2, Pencil, Sparkles 
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
+import { useSiteContent } from "@/hooks/useSiteContent";
 import Tesseract from "tesseract.js";
 import ImageUploader from "./ImageUploader";
 
@@ -119,6 +120,45 @@ Output the corrected text only, no commentary.`;
   return data.choices?.[0]?.message?.content || text;
 };
 
+const imageUrlToBase64 = async (imageUrl: string): Promise<{ base64: string; mimeType: string }> => {
+  const response = await fetch(imageUrl);
+  const blob = await response.blob();
+  const mimeType = blob.type || "image/png";
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const base64 = (reader.result as string).split(",")[1];
+      resolve({ base64, mimeType });
+    };
+    reader.readAsDataURL(blob);
+  });
+};
+
+const extractTextWithGemini = async (imageUrl: string, apiUrl: string, apiKey: string): Promise<string> => {
+  const { base64, mimeType } = await imageUrlToBase64(imageUrl);
+
+  const response = await fetch(`${apiUrl}?key=${apiKey}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: [{
+        parts: [
+          { text: "استخرج كل النص الموجود في هذه الصورة بالضبط كما هو. لا تضف أي كلام من عندك. أعد النص فقط." },
+          { inline_data: { mime_type: mimeType, data: base64 } }
+        ]
+      }]
+    })
+  });
+
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({}));
+    throw new Error(err.error?.message || `Gemini API error: ${response.status}`);
+  }
+
+  const data = await response.json();
+  return data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "";
+};
+
 interface ArticlesManagerProps {
   entityId: string;
   entityType: "movie" | "artist";
@@ -147,6 +187,8 @@ const ArticlesManager = ({ entityId, entityType, articles, entityName }: Article
   const [editImageUrl, setEditImageUrl] = useState("");
   const [correctWithAI, setCorrectWithAI] = useState(true);
   const queryClient = useQueryClient();
+  const { data: siteContentData } = useSiteContent();
+  const siteContentMap = siteContentData?.map;
 
   const resetForm = () => {
     setNewTitle("");
@@ -164,18 +206,25 @@ const ArticlesManager = ({ entityId, entityType, articles, entityName }: Article
 
     setIsExtracting(true);
     try {
-      // Step 1: Preprocess image for better OCR
-      toast.info("جاري تحسين الصورة...");
-      const processedImage = await preprocessImage(newImageUrl);
-      
-      // Step 2: Extract text using Tesseract
-      toast.info("جاري استخراج النص...");
-      const result = await Tesseract.recognize(processedImage, "ara+eng", {
-        logger: (m) => console.log(m),
-      });
+      const ocrUrl = siteContentMap?.["api_url_ocr"];
+      const ocrKey = siteContentMap?.["api_key_ocr"];
+      let text = "";
 
-      let text = result.data.text.trim();
-      
+      if (ocrUrl && ocrKey) {
+        // Use configured API (Gemini) for OCR
+        toast.info("جاري استخراج النص بواسطة Gemini...");
+        text = await extractTextWithGemini(newImageUrl, ocrUrl, ocrKey);
+      } else {
+        // Fallback to Tesseract.js
+        toast.info("جاري تحسين الصورة...");
+        const processedImage = await preprocessImage(newImageUrl);
+        toast.info("جاري استخراج النص...");
+        const result = await Tesseract.recognize(processedImage, "ara+eng", {
+          logger: (m) => console.log(m),
+        });
+        text = result.data.text.trim();
+      }
+
       if (!text) {
         toast.error("لم يتم العثور على نص في الصورة");
         setIsExtracting(false);
@@ -357,13 +406,21 @@ const ArticlesManager = ({ entityId, entityType, articles, entityName }: Article
 
     setIsExtracting(true);
     try {
-      const processedImage = await preprocessImage(editImageUrl);
-      const result = await Tesseract.recognize(processedImage, "ara+eng", {
-        logger: (m) => console.log(m),
-      });
+      const ocrUrl = siteContentMap?.["api_url_ocr"];
+      const ocrKey = siteContentMap?.["api_key_ocr"];
+      let text = "";
 
-      let text = result.data.text.trim();
-      
+      if (ocrUrl && ocrKey) {
+        toast.info("جاري استخراج النص بواسطة Gemini...");
+        text = await extractTextWithGemini(editImageUrl, ocrUrl, ocrKey);
+      } else {
+        const processedImage = await preprocessImage(editImageUrl);
+        const result = await Tesseract.recognize(processedImage, "ara+eng", {
+          logger: (m) => console.log(m),
+        });
+        text = result.data.text.trim();
+      }
+
       if (!text) {
         toast.error("لم يتم العثور على نص في الصورة");
         setIsExtracting(false);

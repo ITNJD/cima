@@ -17,7 +17,7 @@ interface ApiSetting {
 
 const OCR_PROVIDERS = [
   { value: "custom", label: "رابط مخصص", placeholder: "https://api.example.com/v1" },
-  { value: "google-genai", label: "Google Gemini", url: "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent" },
+  { value: "google-genai", label: "Google Gemini", url: "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent" },
   { value: "google-vision", label: "Google Cloud Vision", url: "https://vision.googleapis.com/v1/images:annotate" },
   { value: "azure", label: "Azure Computer Vision", placeholder: "https://YOUR_RESOURCE.cognitiveservices.azure.com/vision/v3.2" },
   { value: "ocrspace", label: "OCR.space", url: "https://api.ocr.space/parse/image" },
