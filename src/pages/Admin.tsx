@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useIsAdmin } from "@/hooks/useUserRole";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { Film, Users, LogOut, Shield, Newspaper, FileText, Settings, Database, UserCog, Globe } from "lucide-react";
+import { Film, Users, LogOut, Shield, Newspaper, FileText, Settings, Database, UserCog, Globe, CreditCard } from "lucide-react";
 import { toast } from "sonner";
 import AdminMovies from "@/components/admin/AdminMovies";
 import AdminArtists from "@/components/admin/AdminArtists";
@@ -14,6 +14,10 @@ import ApiSettingsManager from "@/components/admin/ApiSettingsManager";
 import DatabaseExport from "@/components/admin/DatabaseExport";
 import MembersManager from "@/components/admin/MembersManager";
 import SiteSettingsManager from "@/components/admin/SiteSettingsManager";
+import SubscriptionPlansManager from "@/components/admin/SubscriptionPlansManager";
+import SubscriptionRequestsManager from "@/components/admin/SubscriptionRequestsManager";
+import SubscriptionsList from "@/components/admin/SubscriptionsList";
+import SubscriptionReports from "@/components/admin/SubscriptionReports";
 
 const AUTHORIZED_EMAIL = "michaelmounir396@gmail.com";
 
@@ -88,7 +92,7 @@ const Admin = () => {
       {/* Main Content */}
       <main className="container mx-auto px-4 py-8">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full max-w-5xl grid-cols-8">
+          <TabsList className="grid w-full max-w-5xl grid-cols-9">
             <TabsTrigger value="movies" className="flex items-center gap-2">
               <Film className="h-4 w-4" />
               الأفلام
@@ -100,6 +104,10 @@ const Admin = () => {
             <TabsTrigger value="members" className="flex items-center gap-2">
               <UserCog className="h-4 w-4" />
               الأعضاء
+            </TabsTrigger>
+            <TabsTrigger value="subscriptions" className="flex items-center gap-2">
+              <CreditCard className="h-4 w-4" />
+              الاشتراكات
             </TabsTrigger>
             <TabsTrigger value="news" className="flex items-center gap-2">
               <Newspaper className="h-4 w-4" />
@@ -119,7 +127,7 @@ const Admin = () => {
             </TabsTrigger>
             <TabsTrigger value="export" className="flex items-center gap-2">
               <Database className="h-4 w-4" />
-              ت��دير البيانات
+              إدارة البيانات
             </TabsTrigger>
           </TabsList>
 
@@ -133,6 +141,29 @@ const Admin = () => {
 
           <TabsContent value="members">
             <MembersManager />
+          </TabsContent>
+
+          <TabsContent value="subscriptions">
+            <Tabs defaultValue="plans" className="space-y-6">
+              <TabsList>
+                <TabsTrigger value="plans">الباقات</TabsTrigger>
+                <TabsTrigger value="requests">الطلبات</TabsTrigger>
+                <TabsTrigger value="list">الاشتراكات</TabsTrigger>
+                <TabsTrigger value="reports">التقارير</TabsTrigger>
+              </TabsList>
+              <TabsContent value="plans">
+                <SubscriptionPlansManager />
+              </TabsContent>
+              <TabsContent value="requests">
+                <SubscriptionRequestsManager />
+              </TabsContent>
+              <TabsContent value="list">
+                <SubscriptionsList />
+              </TabsContent>
+              <TabsContent value="reports">
+                <SubscriptionReports />
+              </TabsContent>
+            </Tabs>
           </TabsContent>
 
           <TabsContent value="news">
