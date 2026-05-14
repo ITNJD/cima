@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Pencil, Check, X } from "lucide-react";
-import { useContent, useUpdateContent } from "@/hooks/useSiteContent";
+import { useSiteContent, useContent, useUpdateContent, useCreateContent } from "@/hooks/useSiteContent";
 import { useIsAdmin } from "@/hooks/useUserRole";
 import { cn } from "@/lib/utils";
 
@@ -21,9 +21,12 @@ const EditableText = ({
   inputClassName,
   multiline = false,
 }: EditableTextProps) => {
+  const { data: siteContentData } = useSiteContent();
+  const contentMap = siteContentData?.map ?? {};
   const content = useContent(contentKey, fallback);
   const { isAdmin } = useIsAdmin();
   const updateContent = useUpdateContent();
+  const createContent = useCreateContent();
   
   const [isEditing, setIsEditing] = useState(false);
   const [tempValue, setTempValue] = useState(content);
@@ -33,7 +36,11 @@ const EditableText = ({
   }, [content]);
 
   const handleSave = () => {
-    updateContent.mutate({ key: contentKey, value: tempValue });
+    if (contentKey in contentMap) {
+      updateContent.mutate({ key: contentKey, value: tempValue });
+    } else {
+      createContent.mutate({ key: contentKey, value: tempValue, description: contentKey.replace(/_/g, " ") });
+    }
     setIsEditing(false);
   };
 
