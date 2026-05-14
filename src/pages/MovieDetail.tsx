@@ -6,7 +6,7 @@ import MovieCard from "@/components/MovieCard";
 import ArticlesSection from "@/components/ArticlesSection";
 import { useMovie, useMovies } from "@/hooks/useMovies";
 import { Star, Clock, Calendar, User, Images, ArrowRight } from "lucide-react";
-import SubscriptionGate from "@/components/SubscriptionGate";
+import MembershipGate from "@/components/MembershipGate";
 
 const MovieDetail = () => {
   const { id } = useParams();
@@ -61,7 +61,7 @@ const MovieDetail = () => {
       <Header />
 
       <main>
-        <SubscriptionGate>
+        <MembershipGate>
           {/* Hero Section */}
           <section className="relative min-h-[70vh] flex items-end">
           <div className="absolute inset-0">
@@ -196,7 +196,7 @@ const MovieDetail = () => {
             </div>
           </section>
         )}
-        </SubscriptionGate>
+        </MembershipGate>
       </main>
 
       <Footer />

@@ -4,6 +4,7 @@ import Footer from "@/components/Footer";
 import ArtistCard from "@/components/ArtistCard";
 import { useArtists, useRoles } from "@/hooks/useArtists";
 import { Users } from "lucide-react";
+import MembershipGate from "@/components/MembershipGate";
 
 const Artists = () => {
   const [selectedRole, setSelectedRole] = useState<string>("");
@@ -21,7 +22,8 @@ const Artists = () => {
       <Header />
 
       <main className="pt-36 pb-20">
-        <div className="container mx-auto px-4">
+        <MembershipGate>
+          <div className="container mx-auto px-4">
           {/* Page Header */}
           <div className="text-center mb-12">
             <h1 className="text-4xl md:text-5xl font-amiri font-bold text-gradient-gold mb-4">
@@ -98,6 +100,7 @@ const Artists = () => {
             </div>
           )}
         </div>
+        </MembershipGate>
       </main>
 
       <Footer />

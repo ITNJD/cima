@@ -10,6 +10,7 @@ import { useArtists } from "@/hooks/useArtists";
 import { useContent } from "@/hooks/useSiteContent";
 import { Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
+import MembershipGate from "@/components/MembershipGate";
 
 const Index = () => {
   const { data: movies = [], isLoading: moviesLoading } = useMovies();
@@ -24,7 +25,8 @@ const Index = () => {
       <main>
         <HeroSection />
 
-        {/* Featured Movies */}
+        <MembershipGate>
+          {/* Featured Movies */}
         <section className="py-20">
           <div className="container mx-auto px-4">
             <div className="flex items-center justify-between mb-8">
@@ -143,9 +145,10 @@ const Index = () => {
                 contentKey="cta_button" 
                 fallback="ابدأ الاستكشاف"
               />
-            </Link>
-          </div>
-        </section>
+          </Link>
+            </div>
+          </section>
+        </MembershipGate>
       </main>
 
       <Footer />

@@ -3,6 +3,7 @@ import Footer from "@/components/Footer";
 import MovieCard from "@/components/MovieCard";
 import { useMovies, useYears } from "@/hooks/useMovies";
 import { Calendar } from "lucide-react";
+import MembershipGate from "@/components/MembershipGate";
 
 const Years = () => {
   const { data: movies = [], isLoading } = useMovies();
@@ -52,7 +53,8 @@ const Years = () => {
       <Header />
 
       <main className="pt-36 pb-20">
-        <div className="container mx-auto px-4">
+        <MembershipGate>
+          <div className="container mx-auto px-4">
           {/* Page Header */}
           <div className="text-center mb-12">
             <h1 className="text-4xl md:text-5xl font-amiri font-bold text-gradient-gold mb-4">
@@ -113,6 +115,7 @@ const Years = () => {
             </div>
           )}
         </div>
+        </MembershipGate>
       </main>
 
       <Footer />
