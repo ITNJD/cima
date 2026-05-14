@@ -131,7 +131,7 @@ const SubscriptionPlansManager = () => {
                 <TableRow key={plan.id}>
                   <TableCell className="font-medium">{plan.name}</TableCell>
                   <TableCell>{plan.duration_days} يوم</TableCell>
-                  <TableCell>{plan.price} $</TableCell>
+                  <TableCell>{plan.price} ج.م</TableCell>
                   <TableCell>
                     <Button
                       variant="ghost"

@@ -114,19 +114,16 @@ const SubscriptionReports = () => {
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">إجمالي الإيرادات</p>
-                <p className="text-2xl font-bold">{totalRevenue.toFixed(2)} $</p>
+                <p className="text-2xl font-bold">{totalRevenue.toFixed(2)} ج.م</p>
               </div>
             </CardContent>
           </Card>
           <Card>
-            <CardContent className="flex items-center gap-3 p-4">
-              <div className="bg-blue-500/20 p-2 rounded-full">
-                <Calendar className="h-5 w-5 text-blue-500" />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">إيرادات هذا الشهر</p>
-                <p className="text-2xl font-bold">{monthlyRevenue.toFixed(2)} $</p>
-              </div>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm text-muted-foreground">إيرادات الشهر الحالي</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-2xl font-bold">{monthlyRevenue.toFixed(2)} ج.م</p>
             </CardContent>
           </Card>
         </div>
@@ -207,7 +204,7 @@ const SubscriptionReports = () => {
                       ? new Date(sub.end_date).toLocaleDateString("ar-EG")
                       : "—"}
                   </TableCell>
-                  <TableCell className="text-sm">{sub.paid_amount?.toFixed(2) ?? "0.00"} $</TableCell>
+                  <TableCell className="text-sm">{sub.paid_amount?.toFixed(2) ?? "0.00"} ج.م</TableCell>
                   <TableCell>
                     <Badge className={statusColors[sub.status] ?? ""} variant="outline">
                       {statusLabels[sub.status] ?? sub.status}
