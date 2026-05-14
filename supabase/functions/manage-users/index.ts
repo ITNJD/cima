@@ -167,7 +167,7 @@ Deno.serve(async (req) => {
     }
 
     if (action === "update_user") {
-      const { userId, email, password, name } = params;
+      const { userId, email, password, name, confirm_email } = params;
       if (!userId) throw new Error("userId required");
 
       const updateData: any = {};
@@ -175,6 +175,9 @@ Deno.serve(async (req) => {
       if (password !== undefined && password) updateData.password = password;
       if (name !== undefined) {
         updateData.user_metadata = { full_name: name };
+      }
+      if (confirm_email !== undefined) {
+        updateData.email_confirm = confirm_email;
       }
 
       const { error } = await adminClient.auth.admin.updateUserById(userId, updateData);

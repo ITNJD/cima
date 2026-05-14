@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { UserPlus, Trash2, Shield, User, Loader2, CreditCard, Pencil } from "lucide-react";
+import { UserPlus, Trash2, Shield, User, Loader2, CreditCard, Pencil, CheckCircle } from "lucide-react";
 
 interface ManagedUser {
   id: string;
@@ -147,6 +147,16 @@ const MembersManager = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-users"] });
       toast.success("تم حذف العضو");
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const confirmEmailMutation = useMutation({
+    mutationFn: (userId: string) =>
+      callManageUsers("update_user", { userId, confirm_email: true }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-users"] });
+      toast.success("تم تفعيل البريد الإلكتروني");
     },
     onError: (err: Error) => toast.error(err.message),
   });
@@ -359,6 +369,11 @@ const MembersManager = () => {
                       <Button variant="ghost" size="icon" onClick={() => openEdit(u)} title="تعديل">
                         <Pencil className="h-4 w-4" />
                       </Button>
+                      {!u.email_confirmed_at && (
+                        <Button variant="ghost" size="icon" onClick={() => confirmEmailMutation.mutate(u.id)} title="تفعيل البريد" className="text-green-500 hover:text-green-400">
+                          <CheckCircle className="h-4 w-4" />
+                        </Button>
+                      )}
                       {(!subMap.get(u.id)?.some((s) => s.status === "active")) && (
                         <Button
                           variant="ghost" size="icon"
