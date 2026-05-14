@@ -83,6 +83,39 @@ const MembersManager = () => {
     return map;
   }, [subscriptionRows]);
 
+  const { data: plans } = useQuery({
+    queryKey: ["subscription-plans"],
+    queryFn: async () => {
+      const { data } = await supabase.from("subscription_plans").select("*").eq("is_active", true).order("price");
+      return data || [];
+    },
+  });
+
+  const [subTarget, setSubTarget] = useState<ManagedUser | null>(null);
+  const [subPlanId, setSubPlanId] = useState("");
+  const [subPaid, setSubPaid] = useState("");
+
+  const addSubMutation = useMutation({
+    mutationFn: async ({ userId, planId, paidAmount }: { userId: string; planId: string; paidAmount: number }) => {
+      const { data: plan } = await supabase.from("subscription_plans").select("*").eq("id", planId).single();
+      if (!plan) throw new Error("الباقة غير موجودة");
+      const p = plan as any;
+      const now = new Date().toISOString();
+      const end = new Date(Date.now() + p.duration_days * 86400000).toISOString();
+      const { error } = await supabase.from("user_subscriptions").insert({
+        user_id: userId, plan_id: planId, status: "active",
+        start_date: now, end_date: end, paid_amount: paidAmount,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["user-subscriptions"] });
+      toast.success("تم إضافة الاشتراك بنجاح");
+      setSubTarget(null);
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
   const createUserMutation = useMutation({
     mutationFn: (params: { email: string; password: string; role: string }) =>
       callManageUsers("create_user", params),
@@ -286,7 +319,17 @@ const MembersManager = () => {
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    <AlertDialog>
+                    <div className="flex items-center justify-center gap-1">
+                      {(!subMap.get(u.id)?.some((s) => s.status === "active")) && (
+                        <Button
+                          variant="ghost" size="icon"
+                          onClick={() => { setSubTarget(u); setSubPlanId(""); setSubPaid(""); }}
+                          title="إضافة اشتراك"
+                        >
+                          <CreditCard className="h-4 w-4 text-gold" />
+                        </Button>
+                      )}
+                      <AlertDialog>
                       <AlertDialogTrigger asChild>
                         <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
                           <Trash2 className="h-4 w-4" />
@@ -310,6 +353,7 @@ const MembersManager = () => {
                         </AlertDialogFooter>
                       </AlertDialogContent>
                     </AlertDialog>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
@@ -317,6 +361,52 @@ const MembersManager = () => {
           </Table>
         )}
       </CardContent>
+
+      {/* Add Subscription Dialog */}
+      <Dialog open={!!subTarget} onOpenChange={(o) => !o && setSubTarget(null)}>
+        <DialogContent dir="rtl">
+          <DialogHeader>
+            <DialogTitle>إضافة اشتراك لـ {subTarget?.email}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 mt-4">
+            <div>
+              <label className="text-sm font-medium mb-1 block">الباقة</label>
+              <Select value={subPlanId} onValueChange={(v) => { setSubPlanId(v); const p = (plans as any[])?.find((x: any) => x.id === v); if (p) setSubPaid(String(p.price)); }}>
+                <SelectTrigger>
+                  <SelectValue placeholder="اختر الباقة" />
+                </SelectTrigger>
+                <SelectContent>
+                  {(plans as any[])?.map((p: any) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.name} - {p.duration_days} يوم - {p.price} ج.م
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="text-sm font-medium mb-1 block">المبلغ المدفوع</label>
+              <Input
+                type="number" value={subPaid}
+                onChange={(e) => setSubPaid(e.target.value)}
+                placeholder="المبلغ"
+                dir="ltr"
+              />
+            </div>
+            <Button
+              className="w-full"
+              onClick={() => {
+                if (!subTarget || !subPlanId || !subPaid) { toast.error("اختر الباقة وأدخل المبلغ"); return; }
+                addSubMutation.mutate({ userId: subTarget.id, planId: subPlanId, paidAmount: parseFloat(subPaid) });
+              }}
+              disabled={addSubMutation.isPending}
+            >
+              {addSubMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin ml-2" /> : <CreditCard className="h-4 w-4 ml-2" />}
+              إضافة الاشتراك
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 };
