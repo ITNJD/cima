@@ -25,27 +25,33 @@ const BackgroundMusic = () => {
   const [hasAudio, setHasAudio] = useState(false);
   const [audioName, setAudioName] = useState("لم يتم اختيار ملف");
   const [audioUrl, setAudioUrl] = useState("");
-  const [initialized, setInitialized] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Load saved music URL
   useEffect(() => {
-    if (savedMusicUrl && !initialized) {
-      setInitialized(true);
-      audioRef.current = new Audio(savedMusicUrl);
-      audioRef.current.loop = true;
-      audioRef.current.volume = volume / 100;
-      audioRef.current.onerror = () => {
-        setHasAudio(false);
-        setAudioName("لم يتم اختيار ملف");
-      };
-      audioRef.current.oncanplaythrough = () => {
-        setHasAudio(true);
-        setAudioName("موسيقى محفوظة");
-      };
+    if (!savedMusicUrl) {
+      setHasAudio(false);
+      setAudioName("لم يتم اختيار ملف");
+      return;
     }
-  }, [savedMusicUrl, initialized]);
+    const audio = new Audio(savedMusicUrl);
+    audio.loop = true;
+    audio.volume = volume / 100;
+    audio.onerror = () => {
+      setHasAudio(false);
+      setAudioName("تعذر تحميل الصوت");
+    };
+    audio.oncanplaythrough = () => {
+      setHasAudio(true);
+      setAudioName("موسيقى خلفية");
+    };
+    audioRef.current = audio;
+    return () => {
+      audio.pause();
+      if (audioRef.current === audio) audioRef.current = null;
+    };
+  }, [savedMusicUrl]);
 
   useEffect(() => {
     return () => {
