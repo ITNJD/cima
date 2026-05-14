@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { UserPlus, Trash2, Shield, User, Loader2 } from "lucide-react";
+import { UserPlus, Trash2, Shield, User, Loader2, CreditCard } from "lucide-react";
 
 interface ManagedUser {
   id: string;
@@ -19,6 +19,12 @@ interface ManagedUser {
   last_sign_in_at: string | null;
   role: string;
   email_confirmed_at: string | null;
+}
+
+interface SubInfo {
+  status: string;
+  plan_name: string;
+  end_date: string | null;
 }
 
 const callManageUsers = async (action: string, params: Record<string, any> = {}) => {
@@ -50,6 +56,32 @@ const MembersManager = () => {
   });
 
   const users: ManagedUser[] = usersData?.users || [];
+
+  const { data: subscriptionRows } = useQuery({
+    queryKey: ["user-subscriptions"],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("user_subscriptions")
+        .select("*, subscription_plans(name)")
+        .order("created_at", { ascending: false });
+      return data || [];
+    },
+  });
+
+  const subMap = useMemo(() => {
+    const map = new Map<string, SubInfo[]>();
+    for (const row of subscriptionRows ?? []) {
+      const info: SubInfo = {
+        status: (row as any).status,
+        plan_name: (row as any).subscription_plans?.name ?? "",
+        end_date: (row as any).end_date,
+      };
+      const existing = map.get((row as any).user_id) || [];
+      existing.push(info);
+      map.set((row as any).user_id, existing);
+    }
+    return map;
+  }, [subscriptionRows]);
 
   const createUserMutation = useMutation({
     mutationFn: (params: { email: string; password: string; role: string }) =>
@@ -84,6 +116,33 @@ const MembersManager = () => {
     },
     onError: (err: Error) => toast.error(err.message),
   });
+
+  const subStatusBadge = (subs: SubInfo[] | undefined) => {
+    if (!subs || subs.length === 0)
+      return <Badge variant="outline" className="text-muted-foreground">لا يوجد اشتراك</Badge>;
+
+    const active = subs.find((s) => s.status === "active");
+    if (active) {
+      const endDate = active.end_date ? new Date(active.end_date).toLocaleDateString("ar-EG") : "";
+      return (
+        <div className="flex flex-col gap-0.5">
+          <Badge className="bg-green-500/20 text-green-500 border-green-500/30">نشط</Badge>
+          <span className="text-xs text-muted-foreground">{active.plan_name}</span>
+          {endDate && <span className="text-xs text-muted-foreground">حتى {endDate}</span>}
+        </div>
+      );
+    }
+
+    const expired = subs.find((s) => s.status === "expired");
+    if (expired)
+      return <Badge variant="destructive" className="text-xs">منتهي</Badge>;
+
+    const pending = subs.find((s) => s.status === "pending");
+    if (pending)
+      return <Badge variant="secondary" className="text-xs">قيد الانتظار</Badge>;
+
+    return <Badge variant="outline" className="text-muted-foreground">{subs[0].status}</Badge>;
+  };
 
   const handleCreateUser = () => {
     if (!newEmail || !newPassword) {
@@ -177,6 +236,7 @@ const MembersManager = () => {
               <TableRow>
                 <TableHead className="text-right">البريد الإلكتروني</TableHead>
                 <TableHead className="text-right">الصلاحية</TableHead>
+                <TableHead className="text-right">الاشتراك</TableHead>
                 <TableHead className="text-right">تاريخ التسجيل</TableHead>
                 <TableHead className="text-right">آخر دخول</TableHead>
                 <TableHead className="text-right">الحالة</TableHead>
@@ -211,6 +271,7 @@ const MembersManager = () => {
                       </SelectContent>
                     </Select>
                   </TableCell>
+                  <TableCell>{subStatusBadge(subMap.get(u.id))}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">
                     {new Date(u.created_at).toLocaleDateString("ar-EG")}
                   </TableCell>

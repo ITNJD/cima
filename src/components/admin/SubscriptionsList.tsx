@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useUserSubscriptions, SubscriptionWithPlan } from "@/hooks/useUserSubscriptions";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Pencil, Loader2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 
 type FilterTab = "all" | "active" | "expired" | "cancelled";
 
@@ -30,8 +31,37 @@ const getRemaining = (endDate: string | null): string => {
   return `${days} يوم`;
 };
 
+const callManageUsers = async (action: string, params: Record<string, any> = {}) => {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new Error("Not authenticated");
+
+  const response = await supabase.functions.invoke("manage-users", {
+    body: { action, ...params },
+    headers: { Authorization: `Bearer ${session.access_token}` },
+  });
+
+  if (response.error) throw new Error(response.error.message);
+  if (response.data?.error) throw new Error(response.data.error);
+  return response.data;
+};
+
 const SubscriptionsList = () => {
   const { subscriptions, isLoading, updateSubscription } = useUserSubscriptions();
+
+  const { data: usersData } = useQuery({
+    queryKey: ["admin-users"],
+    queryFn: () => callManageUsers("list"),
+  });
+
+  const userEmailMap = useMemo(() => {
+    const map = new Map<string, string>();
+    if (usersData?.users) {
+      for (const u of usersData.users) {
+        map.set(u.id, u.email);
+      }
+    }
+    return map;
+  }, [usersData]);
 
   const [filter, setFilter] = useState<FilterTab>("all");
   const [editTarget, setEditTarget] = useState<SubscriptionWithPlan | null>(null);
@@ -106,7 +136,7 @@ const SubscriptionsList = () => {
               {filtered.map((sub) => (
                 <TableRow key={sub.id}>
                   <TableCell className="text-sm font-mono" dir="ltr">
-                    {sub.user_id.slice(0, 8)}...
+                    {userEmailMap.get(sub.user_id) ?? sub.user_id.slice(0, 8) + "..."}
                   </TableCell>
                   <TableCell className="text-sm">{sub.plan?.name ?? "—"}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">
