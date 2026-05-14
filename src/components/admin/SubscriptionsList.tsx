@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useUserSubscriptions, SubscriptionWithPlan } from "@/hooks/useUserSubscriptions";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -9,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Pencil, Loader2 } from "lucide-react";
+import { Pencil, Loader2, Calendar } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 type FilterTab = "all" | "active" | "expired" | "cancelled";
@@ -66,25 +67,49 @@ const SubscriptionsList = () => {
   const [filter, setFilter] = useState<FilterTab>("all");
   const [editTarget, setEditTarget] = useState<SubscriptionWithPlan | null>(null);
   const [editStatus, setEditStatus] = useState("");
+  const [editPlanId, setEditPlanId] = useState("");
+  const [editStartDate, setEditStartDate] = useState("");
+  const [editEndDate, setEditEndDate] = useState("");
   const [editNotes, setEditNotes] = useState("");
 
-  const filtered = useMemo(() => {
-    if (filter === "all") return subscriptions;
-    return subscriptions.filter((s) => s.status === filter);
-  }, [subscriptions, filter]);
+  const { data: plans = [] } = useQuery({
+    queryKey: ["all-plans"],
+    queryFn: async () => {
+      const { data } = await supabase.from("subscription_plans").select("*").order("price");
+      return data || [];
+    },
+  });
 
   const openEdit = (sub: SubscriptionWithPlan) => {
     setEditTarget(sub);
     setEditStatus(sub.status);
+    setEditPlanId(sub.plan_id ?? "");
+    setEditStartDate(sub.start_date ? sub.start_date.slice(0, 10) : "");
+    setEditEndDate(sub.end_date ? sub.end_date.slice(0, 10) : "");
     setEditNotes(sub.notes ?? "");
+  };
+
+  const handlePlanChange = (planId: string) => {
+    setEditPlanId(planId);
+    const plan = (plans as any[]).find((p: any) => p.id === planId);
+    if (plan && editStartDate) {
+      const end = new Date(editStartDate);
+      end.setDate(end.getDate() + plan.duration_days);
+      setEditEndDate(end.toISOString().slice(0, 10));
+    }
   };
 
   const handleEdit = () => {
     if (!editTarget) return;
-    updateSubscription.mutate(
-      { id: editTarget.id, status: editStatus, notes: editNotes || null },
-      { onSuccess: () => setEditTarget(null) }
-    );
+    const updates: any = { id: editTarget.id, status: editStatus, notes: editNotes || null };
+    if (editPlanId !== (editTarget.plan_id ?? "")) updates.plan_id = editPlanId;
+    if (editStartDate && editStartDate !== (editTarget.start_date?.slice(0, 10) ?? "")) {
+      updates.start_date = new Date(editStartDate).toISOString();
+    }
+    if (editEndDate && editEndDate !== (editTarget.end_date?.slice(0, 10) ?? "")) {
+      updates.end_date = new Date(editEndDate).toISOString();
+    }
+    updateSubscription.mutate(updates, { onSuccess: () => setEditTarget(null) });
   };
 
   const tabs: { key: FilterTab; label: string }[] = [
@@ -168,11 +193,44 @@ const SubscriptionsList = () => {
       </CardContent>
 
       <Dialog open={!!editTarget} onOpenChange={(open) => !open && setEditTarget(null)}>
-        <DialogContent dir="rtl">
+        <DialogContent dir="rtl" className="max-w-md">
           <DialogHeader>
             <DialogTitle>تعديل الاشتراك</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 mt-4">
+            <div>
+              <label className="text-sm font-medium mb-1 block">الباقة</label>
+              <Select value={editPlanId} onValueChange={handlePlanChange}>
+                <SelectTrigger>
+                  <SelectValue placeholder="اختر الباقة" />
+                </SelectTrigger>
+                <SelectContent>
+                  {(plans as any[]).map((p: any) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.name} - {p.duration_days} يوم - {p.price} ج.م
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-sm font-medium mb-1 block">تاريخ البداية</label>
+                <Input type="date" value={editStartDate} onChange={(e) => {
+                  setEditStartDate(e.target.value);
+                  const plan = (plans as any[]).find((p: any) => p.id === editPlanId);
+                  if (plan && e.target.value) {
+                    const end = new Date(e.target.value);
+                    end.setDate(end.getDate() + plan.duration_days);
+                    setEditEndDate(end.toISOString().slice(0, 10));
+                  }
+                }} />
+              </div>
+              <div>
+                <label className="text-sm font-medium mb-1 block">تاريخ الانتهاء</label>
+                <Input type="date" value={editEndDate} onChange={(e) => setEditEndDate(e.target.value)} />
+              </div>
+            </div>
             <div>
               <label className="text-sm font-medium mb-1 block">الحالة</label>
               <Select value={editStatus} onValueChange={setEditStatus}>
@@ -189,17 +247,13 @@ const SubscriptionsList = () => {
             </div>
             <div>
               <label className="text-sm font-medium mb-1 block">ملاحظات</label>
-              <Textarea
-                value={editNotes}
-                onChange={(e) => setEditNotes(e.target.value)}
-                rows={3}
-              />
+              <Textarea value={editNotes} onChange={(e) => setEditNotes(e.target.value)} rows={2} />
             </div>
             <Button onClick={handleEdit} className="w-full" disabled={updateSubscription.isPending}>
               {updateSubscription.isPending ? (
                 <Loader2 className="h-4 w-4 animate-spin ml-2" />
               ) : (
-                <Pencil className="h-4 w-4 ml-2" />
+                <Calendar className="h-4 w-4 ml-2" />
               )}
               حفظ التغييرات
             </Button>
