@@ -82,6 +82,7 @@ Deno.serve(async (req) => {
         last_sign_in_at: u.last_sign_in_at,
         role: rolesMap[u.id] || "user",
         email_confirmed_at: u.email_confirmed_at,
+        name: u.user_metadata?.full_name || "",
       }));
 
       return new Response(JSON.stringify({ users }), {
@@ -161,6 +162,25 @@ Deno.serve(async (req) => {
       }
 
       return new Response(JSON.stringify({ success: true, user: newUser.user }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "update_user") {
+      const { userId, email, password, name } = params;
+      if (!userId) throw new Error("userId required");
+
+      const updateData: any = {};
+      if (email !== undefined) updateData.email = email;
+      if (password !== undefined && password) updateData.password = password;
+      if (name !== undefined) {
+        updateData.user_metadata = { full_name: name };
+      }
+
+      const { error } = await adminClient.auth.admin.updateUserById(userId, updateData);
+      if (error) throw error;
+
+      return new Response(JSON.stringify({ success: true }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }

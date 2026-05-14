@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { UserPlus, Trash2, Shield, User, Loader2, CreditCard } from "lucide-react";
+import { UserPlus, Trash2, Shield, User, Loader2, CreditCard, Pencil } from "lucide-react";
 
 interface ManagedUser {
   id: string;
@@ -19,6 +19,7 @@ interface ManagedUser {
   last_sign_in_at: string | null;
   role: string;
   email_confirmed_at: string | null;
+  name: string;
 }
 
 interface SubInfo {
@@ -150,6 +151,39 @@ const MembersManager = () => {
     onError: (err: Error) => toast.error(err.message),
   });
 
+  const [editTarget, setEditTarget] = useState<ManagedUser | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editEmail, setEditEmail] = useState("");
+  const [editPassword, setEditPassword] = useState("");
+
+  const updateUserMutation = useMutation({
+    mutationFn: (params: { userId: string; email?: string; password?: string; name?: string }) =>
+      callManageUsers("update_user", params),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-users"] });
+      toast.success("تم تحديث بيانات العضو");
+      setEditTarget(null);
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const openEdit = (user: ManagedUser) => {
+    setEditTarget(user);
+    setEditName(user.name || "");
+    setEditEmail(user.email);
+    setEditPassword("");
+  };
+
+  const handleEditSave = () => {
+    if (!editTarget) return;
+    const params: any = { userId: editTarget.id };
+    if (editName !== (editTarget.name || "")) params.name = editName;
+    if (editEmail !== editTarget.email) params.email = editEmail;
+    if (editPassword) params.password = editPassword;
+    if (Object.keys(params).length <= 1) { toast.error("لم يتم تغيير أي بيانات"); return; }
+    updateUserMutation.mutate(params);
+  };
+
   const subStatusBadge = (subs: SubInfo[] | undefined) => {
     if (!subs || subs.length === 0)
       return <Badge variant="outline" className="text-muted-foreground">لا يوجد اشتراك</Badge>;
@@ -268,6 +302,7 @@ const MembersManager = () => {
             <TableHeader>
               <TableRow>
                 <TableHead className="text-right">البريد الإلكتروني</TableHead>
+                <TableHead className="text-right">الاسم</TableHead>
                 <TableHead className="text-right">الصلاحية</TableHead>
                 <TableHead className="text-right">الاشتراك</TableHead>
                 <TableHead className="text-right">تاريخ التسجيل</TableHead>
@@ -282,6 +317,7 @@ const MembersManager = () => {
                   <TableCell dir="ltr" className="text-left font-mono text-sm">
                     {u.email}
                   </TableCell>
+                  <TableCell className="text-sm">{u.name || "—"}</TableCell>
                   <TableCell>
                     <Select
                       value={u.role}
@@ -320,6 +356,9 @@ const MembersManager = () => {
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center justify-center gap-1">
+                      <Button variant="ghost" size="icon" onClick={() => openEdit(u)} title="تعديل">
+                        <Pencil className="h-4 w-4" />
+                      </Button>
                       {(!subMap.get(u.id)?.some((s) => s.status === "active")) && (
                         <Button
                           variant="ghost" size="icon"
@@ -403,6 +442,33 @@ const MembersManager = () => {
             >
               {addSubMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin ml-2" /> : <CreditCard className="h-4 w-4 ml-2" />}
               إضافة الاشتراك
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit User Dialog */}
+      <Dialog open={!!editTarget} onOpenChange={(o) => !o && setEditTarget(null)}>
+        <DialogContent dir="rtl">
+          <DialogHeader>
+            <DialogTitle>تعديل بيانات العضو</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 mt-4">
+            <div>
+              <label className="text-sm font-medium mb-1 block">الاسم</label>
+              <Input value={editName} onChange={(e) => setEditName(e.target.value)} placeholder="الاسم" />
+            </div>
+            <div>
+              <label className="text-sm font-medium mb-1 block">البريد الإلكتروني</label>
+              <Input value={editEmail} onChange={(e) => setEditEmail(e.target.value)} placeholder="email@example.com" dir="ltr" />
+            </div>
+            <div>
+              <label className="text-sm font-medium mb-1 block">كلمة المرور (اتركها فارغة إن لم ترد التغيير)</label>
+              <Input type="password" value={editPassword} onChange={(e) => setEditPassword(e.target.value)} placeholder="كلمة المرور الجديدة" dir="ltr" />
+            </div>
+            <Button className="w-full" onClick={handleEditSave} disabled={updateUserMutation.isPending}>
+              {updateUserMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin ml-2" /> : <Pencil className="h-4 w-4 ml-2" />}
+              حفظ التعديلات
             </Button>
           </div>
         </DialogContent>
