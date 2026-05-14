@@ -11,6 +11,7 @@ import MovieDetail from "./pages/MovieDetail";
 import ArtistDetail from "./pages/ArtistDetail";
 import Auth from "./pages/Auth";
 import Admin from "./pages/Admin";
+import SubscriptionPage from "./pages/SubscriptionPage";
 import NotFound from "./pages/NotFound";
 import VoiceAssistant from "./components/VoiceAssistant";
 import BackgroundMusic from "./components/BackgroundMusic";
@@ -38,6 +39,7 @@ const App = () => (
           <Route path="/movie/:id" element={<MovieDetail />} />
           <Route path="/artist/:id" element={<ArtistDetail />} />
           <Route path="/auth" element={<Auth />} />
+          <Route path="/subscribe" element={<SubscriptionPage />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
