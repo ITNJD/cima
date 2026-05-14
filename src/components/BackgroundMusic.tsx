@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useIsAdmin } from "@/hooks/useUserRole";
 import { useContent, useUpdateContent, useCreateContent } from "@/hooks/useSiteContent";
+import { supabase } from "@/integrations/supabase/client";
 
 const BackgroundMusic = () => {
   const savedMusicUrl = useContent("music_url", "");
@@ -76,7 +77,7 @@ const BackgroundMusic = () => {
     }
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -85,23 +86,36 @@ const BackgroundMusic = () => {
       return;
     }
 
-    if (audioRef.current) {
-      audioRef.current.pause();
-      if (audioRef.current.src.startsWith("blob:")) {
-        URL.revokeObjectURL(audioRef.current.src);
-      }
+    // Upload to Supabase Storage
+    const fileName = `audio/${Date.now()}-${file.name}`;
+    const { data: uploadData, error: uploadError } = await supabase.storage
+      .from("media")
+      .upload(fileName, file, { contentType: file.type });
+
+    if (uploadError) {
+      toast.error("فشل رفع الملف الصوتي");
+      console.error(uploadError);
+      return;
     }
 
-    const url = URL.createObjectURL(file);
-    audioRef.current = new Audio(url);
+    const { data: { publicUrl } } = supabase.storage
+      .from("media")
+      .getPublicUrl(fileName);
+
+    if (audioRef.current) {
+      audioRef.current.pause();
+    }
+
+    audioRef.current = new Audio(publicUrl);
     audioRef.current.loop = true;
     audioRef.current.volume = volume / 100;
-    
+
     setHasAudio(true);
     setAudioName(file.name);
     setAudioUrl("");
     setIsPlaying(false);
-    toast.success("تم تحميل الملف الصوتي");
+    saveMusicUrl(publicUrl);
+    toast.success("تم رفع الملف وحفظ الرابط");
   };
 
   const handleUrlSubmit = () => {
@@ -112,9 +126,6 @@ const BackgroundMusic = () => {
 
     if (audioRef.current) {
       audioRef.current.pause();
-      if (audioRef.current.src.startsWith("blob:")) {
-        URL.revokeObjectURL(audioRef.current.src);
-      }
     }
 
     audioRef.current = new Audio(audioUrl);
