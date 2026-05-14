@@ -19,15 +19,11 @@ import SubscriptionRequestsManager from "@/components/admin/SubscriptionRequests
 import SubscriptionsList from "@/components/admin/SubscriptionsList";
 import SubscriptionReports from "@/components/admin/SubscriptionReports";
 
-const AUTHORIZED_EMAIL = "michaelmounir396@gmail.com";
-
 const Admin = () => {
   const { user, loading: authLoading, signOut } = useAuth();
   const { isAdmin, isLoading: roleLoading } = useIsAdmin();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("movies");
-
-  const isAuthorizedUser = user?.email === AUTHORIZED_EMAIL;
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -36,11 +32,11 @@ const Admin = () => {
   }, [user, authLoading, navigate]);
 
   useEffect(() => {
-    if (!authLoading && !roleLoading && user && !isAuthorizedUser) {
+    if (!authLoading && !roleLoading && user && !isAdmin) {
       toast.error("غير مصرح لك بالوصول لهذه الصفحة");
       navigate("/");
     }
-  }, [user, authLoading, roleLoading, isAuthorizedUser, navigate]);
+  }, [user, authLoading, roleLoading, isAdmin, navigate]);
 
   const handleSignOut = async () => {
     await signOut();
@@ -56,7 +52,7 @@ const Admin = () => {
     );
   }
 
-  if (!user || !isAuthorizedUser) {
+  if (!user || !isAdmin) {
     return null;
   }
 
