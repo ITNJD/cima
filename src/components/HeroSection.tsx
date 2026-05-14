@@ -6,7 +6,7 @@ import heroCinemaImage from "@/assets/hero-cinema.jpg";
 import placeholderMovie from "@/assets/placeholder-movie.jpg";
 import VideoPlayer from "./VideoPlayer";
 import EditableText from "./EditableText";
-import { useContent, useUpdateContent, useCreateContent } from "@/hooks/useSiteContent";
+import { useSiteContent, useContent, useUpdateContent, useCreateContent } from "@/hooks/useSiteContent";
 import { useIsAdmin } from "@/hooks/useUserRole";
 import { useState } from "react";
 
@@ -15,6 +15,8 @@ const HeroSection = () => {
   const featuredMovie = movies?.[0];
   const { isAdmin } = useIsAdmin();
   
+  const { data: siteContentData } = useSiteContent();
+  const siteContentMap = siteContentData?.map ?? {};
   const heroImage = useContent("hero_card_image", "");
   const heroCardTitle = useContent("hero_card_title", "");
   const heroCardSubtitle = useContent("hero_card_subtitle", "");
@@ -31,10 +33,10 @@ const HeroSection = () => {
   const statYearsLabel = useContent("stat_years_label", "عام");
 
   const saveContent = (key: string, value: string) => {
-    if (heroImage || heroCardTitle || heroCardSubtitle) {
+    if (key in siteContentMap) {
       updateContent.mutate({ key, value });
     } else {
-      createContent.mutate({ key, value });
+      createContent.mutate({ key, value, description: key.replace(/_/g, " ") });
     }
   };
 
