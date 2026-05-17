@@ -12,12 +12,15 @@ const Years = () => {
   const currentYear = new Date().getFullYear();
 
   const decades = [
-    { label: "ما قبل الخمسينيات", start: 0, end: 1949 },
-    { label: "الخمسينيات", start: 1950, end: 1959 },
-    { label: "الستينيات", start: 1960, end: 1969 },
-    { label: "السبعينيات", start: 1970, end: 1979 },
-    { label: "الثمانينيات", start: 1980, end: 1989 },
-    { label: "التسعينيات", start: 1990, end: 1999 },
+    { label: "العشرات", start: 1910, end: 1919 },
+    { label: "العشرينات", start: 1920, end: 1929 },
+    { label: "الثلاثينات", start: 1930, end: 1939 },
+    { label: "الأربعينات", start: 1940, end: 1949 },
+    { label: "الخمسينات", start: 1950, end: 1959 },
+    { label: "الستينات", start: 1960, end: 1969 },
+    { label: "السبعينات", start: 1970, end: 1979 },
+    { label: "الثمانينات", start: 1980, end: 1989 },
+    { label: "التسعينات", start: 1990, end: 1999 },
     { label: "الألفينيات", start: 2000, end: 2009 },
     { label: "العشرينيات", start: 2010, end: 2019 },
     { label: "من 2020 فصاعداً", start: 2020, end: currentYear },
