@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Music, Volume2, VolumeX, Play, Pause, Upload, Link } from "lucide-react";
@@ -21,47 +21,58 @@ const BackgroundMusic = () => {
   const { isAdmin } = useIsAdmin();
 
   const [isPlaying, setIsPlaying] = useState(false);
+  const volumeRef = useRef(30);
+  const isMutedRef = useRef(false);
   const [volume, setVolume] = useState(30);
   const [isMuted, setIsMuted] = useState(false);
   const [hasAudio, setHasAudio] = useState(false);
   const [audioName, setAudioName] = useState("لم يتم اختيار ملف");
-  const [audioUrl, setAudioUrl] = useState("");
+  const [urlInput, setUrlInput] = useState("");
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Load saved music URL
+  const stopAudio = useCallback(() => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+  }, []);
+
+  // Create audio element from URL (used only when savedMusicUrl changes)
   useEffect(() => {
+    stopAudio();
+
     if (!savedMusicUrl) {
       setHasAudio(false);
       setAudioName("لم يتم اختيار ملف");
       return;
     }
+
     const audio = new Audio(savedMusicUrl);
     audio.loop = true;
-    audio.volume = volume / 100;
+    audio.volume = isMutedRef.current ? 0 : volumeRef.current / 100;
+
     audio.onerror = () => {
       setHasAudio(false);
       setAudioName("تعذر تحميل الصوت");
     };
+
     audio.oncanplaythrough = () => {
       setHasAudio(true);
       setAudioName("موسيقى خلفية");
     };
+
     audioRef.current = audio;
+
     return () => {
       audio.pause();
       if (audioRef.current === audio) audioRef.current = null;
     };
-  }, [savedMusicUrl]);
+  }, [savedMusicUrl, stopAudio]);
 
-  useEffect(() => {
-    return () => {
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current = null;
-      }
-    };
-  }, []);
+  // Sync refs on every render
+  volumeRef.current = volume;
+  isMutedRef.current = isMuted;
 
   useEffect(() => {
     if (audioRef.current) {
@@ -69,11 +80,11 @@ const BackgroundMusic = () => {
     }
   }, [volume, isMuted]);
 
-  const saveMusicUrl = (url: string) => {
+  const saveMusicUrl = async (url: string) => {
     if (savedMusicUrl) {
-      updateContent.mutate({ key: "music_url", value: url });
+      await updateContent.mutateAsync({ key: "music_url", value: url });
     } else {
-      createContent.mutate({ key: "music_url", value: url, description: "رابط الموسيقى الخلفية" });
+      await createContent.mutateAsync({ key: "music_url", value: url, description: "رابط الموسيقى الخلفية" });
     }
   };
 
@@ -86,11 +97,10 @@ const BackgroundMusic = () => {
       return;
     }
 
-    // Upload to Supabase Storage
     const fileName = `audio/${Date.now()}-${file.name}`;
-    const { data: uploadData, error: uploadError } = await supabase.storage
+    const { error: uploadError } = await supabase.storage
       .from("media")
-      .upload(fileName, file, { contentType: file.type });
+      .upload(fileName, file, { contentType: file.type, upsert: true });
 
     if (uploadError) {
       toast.error("فشل رفع الملف الصوتي");
@@ -102,49 +112,43 @@ const BackgroundMusic = () => {
       .from("media")
       .getPublicUrl(fileName);
 
-    if (audioRef.current) {
-      audioRef.current.pause();
-    }
-
-    audioRef.current = new Audio(publicUrl);
-    audioRef.current.loop = true;
-    audioRef.current.volume = volume / 100;
-
-    setHasAudio(true);
-    setAudioName(file.name);
-    setAudioUrl("");
     setIsPlaying(false);
-    saveMusicUrl(publicUrl);
-    toast.success("تم رفع الملف وحفظ الرابط");
+    setAudioName(file.name);
+
+    // Wait for URL to be saved before useEffect recreates the audio
+    await saveMusicUrl(publicUrl);
   };
 
-  const handleUrlSubmit = () => {
-    if (!audioUrl.trim()) {
+  const handleUrlSubmit = async () => {
+    if (!urlInput.trim()) {
       toast.error("يرجى إدخال رابط صوتي");
       return;
     }
 
-    if (audioRef.current) {
-      audioRef.current.pause();
+    // Test the URL before saving
+    const testAudio = new Audio(urlInput);
+    const canPlay = await new Promise<boolean>((resolve) => {
+      const timeout = setTimeout(() => resolve(false), 10000);
+      testAudio.oncanplaythrough = () => {
+        clearTimeout(timeout);
+        resolve(true);
+      };
+      testAudio.onerror = () => {
+        clearTimeout(timeout);
+        resolve(false);
+      };
+      testAudio.load();
+    });
+
+    if (!canPlay) {
+      toast.error("فشل تحميل الرابط الصوتي - رابط غير صالح");
+      return;
     }
 
-    audioRef.current = new Audio(audioUrl);
-    audioRef.current.loop = true;
-    audioRef.current.volume = volume / 100;
-    
-    audioRef.current.onerror = () => {
-      toast.error("فشل تحميل الرابط الصوتي");
-      setHasAudio(false);
-      setAudioName("لم يتم اختيار ملف");
-    };
-
-    audioRef.current.oncanplaythrough = () => {
-      setHasAudio(true);
-      setAudioName("رابط صوتي");
-      setIsPlaying(false);
-      saveMusicUrl(audioUrl);
-      toast.success("تم حفظ وتحميل الرابط الصوتي");
-    };
+    setIsPlaying(false);
+    setAudioName("رابط صوتي");
+    await saveMusicUrl(urlInput);
+    setUrlInput("");
   };
 
   const togglePlay = async () => {
@@ -236,8 +240,8 @@ const BackgroundMusic = () => {
                 <div className="flex gap-2">
                   <Input
                     placeholder="أدخل رابط MP3..."
-                    value={audioUrl}
-                    onChange={(e) => setAudioUrl(e.target.value)}
+                    value={urlInput}
+                    onChange={(e) => setUrlInput(e.target.value)}
                     className="flex-1 text-sm"
                     dir="ltr"
                   />

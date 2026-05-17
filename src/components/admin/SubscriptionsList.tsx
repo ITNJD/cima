@@ -72,6 +72,14 @@ const SubscriptionsList = () => {
   const [editEndDate, setEditEndDate] = useState("");
   const [editNotes, setEditNotes] = useState("");
 
+  const filtered = useMemo(() => {
+    let list = subscriptions;
+    if (filter === "active") list = list.filter((s) => s.status === "active");
+    else if (filter === "expired") list = list.filter((s) => s.status === "expired");
+    else if (filter === "cancelled") list = list.filter((s) => s.status === "cancelled");
+    return list;
+  }, [subscriptions, filter]);
+
   const { data: plans = [] } = useQuery({
     queryKey: ["all-plans"],
     queryFn: async () => {

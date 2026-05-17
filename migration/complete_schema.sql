@@ -184,6 +184,9 @@ CREATE POLICY "Anyone can view movie_articles" ON public.movie_articles FOR SELE
 CREATE POLICY "Anyone can view movie_artists" ON public.movie_artists FOR SELECT USING (true);
 CREATE POLICY "Anyone can view movie_gallery" ON public.movie_gallery FOR SELECT USING (true);
 CREATE POLICY "Anyone can view site_content" ON public.site_content FOR SELECT USING (true);
+CREATE POLICY "Auth can insert site_content" ON public.site_content FOR INSERT TO authenticated WITH CHECK (true);
+CREATE POLICY "Auth can update site_content" ON public.site_content FOR UPDATE TO authenticated USING (true);
+CREATE POLICY "Auth can delete site_content" ON public.site_content FOR DELETE TO authenticated USING (true);
 CREATE POLICY "Anyone can view news_ticker" ON public.news_ticker FOR SELECT USING (true);
 
 -- Authenticated write access for galleries/content
