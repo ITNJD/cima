@@ -1,7 +1,11 @@
 import { Link } from "react-router-dom";
 import { Film, Heart } from "lucide-react";
+import { useContent } from "@/hooks/useSiteContent";
+import EditableText from "./EditableText";
 
 const Footer = () => {
+  const siteTitle = useContent("site_title", "الأرشيف السينمائي");
+
   return (
     <footer className="bg-card border-t border-gold/20 mt-20">
       <div className="container mx-auto px-4 py-12">
@@ -13,13 +17,16 @@ const Footer = () => {
                 <Film className="w-5 h-5 text-background" />
               </div>
               <span className="text-xl font-amiri font-bold text-gradient-gold">
-                الأرشيف السينمائي
+                {siteTitle}
               </span>
             </Link>
-            <p className="text-muted-foreground leading-relaxed">
-              أكبر أرشيف للسينما العربية، نحفظ التراث السينمائي العربي للأجيال القادمة.
-              اكتشف روائع السينما العربية من الأفلام الكلاسيكية إلى الإنتاجات الحديثة.
-            </p>
+            <EditableText
+              contentKey="footer_description"
+              fallback="أكبر أرشيف للسينما العربية، نحفظ التراث السينمائي العربي للأجيال القادمة. اكتشف روائع السينما العربية من الأفلام الكلاسيكية إلى الإنتاجات الحديثة."
+              as="p"
+              className="text-muted-foreground leading-relaxed"
+              multiline
+            />
           </div>
 
           {/* Quick Links */}
@@ -64,10 +71,25 @@ const Footer = () => {
         {/* Bottom Bar */}
         <div className="mt-12 pt-8 border-t border-gold/10 flex flex-col md:flex-row items-center justify-between gap-4">
           <p className="text-muted-foreground text-sm">
-            © {new Date().getFullYear()} الأرشيف السينمائي. جميع الحقوق محفوظة.
+            © {new Date().getFullYear()}{" "}
+            <EditableText
+              contentKey="footer_copyright_text"
+              fallback="الأرشيف السينمائي. جميع الحقوق محفوظة."
+              as="span"
+            />
           </p>
           <p className="text-muted-foreground text-sm flex items-center gap-1">
-            صُنع بـ <Heart className="w-4 h-4 text-gold fill-gold" /> للسينما العربية
+            <EditableText
+              contentKey="footer_made_with"
+              fallback="صُنع بـ"
+              as="span"
+            />
+            <Heart className="w-4 h-4 text-gold fill-gold" />
+            <EditableText
+              contentKey="footer_made_with_target"
+              fallback="للسينما العربية"
+              as="span"
+            />
           </p>
         </div>
       </div>

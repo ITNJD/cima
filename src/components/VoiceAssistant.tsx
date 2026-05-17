@@ -2,6 +2,7 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import { Mic, MicOff, MessageCircle, X, Send, Bot, User, Loader2, Volume2, Settings } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useSiteContent, useUpdateContent, useCreateContent } from "@/hooks/useSiteContent";
+import { useIsAdmin } from "@/hooks/useUserRole";
 import { supabase } from "@/integrations/supabase/client";
 
 // Type declarations for Web Speech API
@@ -65,6 +66,7 @@ const VoiceAssistant = () => {
   const { data: siteContent } = useSiteContent();
   const updateContent = useUpdateContent();
   const createContent = useCreateContent();
+  const { isAdmin } = useIsAdmin();
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -79,6 +81,11 @@ const VoiceAssistant = () => {
   }, [siteContent]);
 
   const saveApiKey = async (newKey: string) => {
+    if (!isAdmin) {
+      toast({ title: "خطأ", description: "هذه الميزة للمشرفين فقط", variant: "destructive" });
+      return;
+    }
+
     if (!newKey.trim()) {
       toast({ title: "خطأ", description: "الرجاء إدخال المفتاح", variant: "destructive" });
       return;
@@ -311,12 +318,14 @@ if (!resp.ok) {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <button
-                onClick={() => setShowSettings(!showSettings)}
-                className="w-8 h-8 rounded-full hover:bg-gold/20 flex items-center justify-center transition-colors"
-              >
-                <Settings className="w-5 h-5 text-muted-foreground" />
-              </button>
+              {isAdmin && (
+                <button
+                  onClick={() => setShowSettings(!showSettings)}
+                  className="w-8 h-8 rounded-full hover:bg-gold/20 flex items-center justify-center transition-colors"
+                >
+                  <Settings className="w-5 h-5 text-muted-foreground" />
+                </button>
+              )}
               <button
                 onClick={() => {
                   setIsOpen(false);
@@ -329,8 +338,8 @@ if (!resp.ok) {
             </div>
           </div>
 
-          {/* Settings Panel */}
-          {showSettings && (
+          {/* Settings Panel - Admin Only */}
+          {isAdmin && showSettings && (
             <div className="p-4 border-b border-gold/20 bg-gold/5">
               <p className="text-sm text-muted-foreground mb-2">إعدادت Gemini API Key</p>
               <div className="flex gap-2">
