@@ -9,18 +9,22 @@ const Years = () => {
   const { data: movies = [], isLoading } = useMovies();
   const { data: years = [] } = useYears();
 
+  const currentYear = new Date().getFullYear();
+
   const decades = [
+    { label: "ما قبل الخمسينيات", start: 0, end: 1949 },
     { label: "الخمسينيات", start: 1950, end: 1959 },
     { label: "الستينيات", start: 1960, end: 1969 },
     { label: "السبعينيات", start: 1970, end: 1979 },
     { label: "الثمانينيات", start: 1980, end: 1989 },
     { label: "التسعينيات", start: 1990, end: 1999 },
     { label: "الألفينيات", start: 2000, end: 2009 },
-    { label: "العشرينيات", start: 2010, end: 2029 },
+    { label: "العشرينيات", start: 2010, end: 2019 },
+    { label: "من 2020 فصاعداً", start: 2020, end: currentYear },
   ];
 
   const getMoviesByYear = (year: number) =>
-    movies.filter((m) => m.year === year);
+    movies.filter((m) => m.year === year).sort((a, b) => a.title.localeCompare(b.title));
 
   const getDecadeYears = (start: number, end: number) =>
     years.filter((y) => y >= start && y <= end);

@@ -25,8 +25,27 @@ export interface SubscriptionPlan {
 
 export interface RequestWithDetails extends SubscriptionRequest {
   user_email: string | null;
+  user_name: string | null;
   plan_name: string | null;
 }
+
+const fetchUsers = async () => {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) return new Map<string, { email: string; name: string }>();
+
+  const response = await supabase.functions.invoke("manage-users", {
+    body: { action: "list" },
+    headers: { Authorization: `Bearer ${session.access_token}` },
+  });
+
+  if (response.error || response.data?.error) return new Map();
+
+  const userMap = new Map<string, { email: string; name: string }>();
+  for (const u of response.data.users ?? []) {
+    userMap.set(u.id, { email: u.email, name: u.name || "" });
+  }
+  return userMap;
+};
 
 export const useSubscriptionRequests = () => {
   const queryClient = useQueryClient();
@@ -43,7 +62,6 @@ export const useSubscriptionRequests = () => {
 
       const typedReqs = reqs as SubscriptionRequest[];
 
-      const userIds = [...new Set(typedReqs.map((r) => r.user_id))];
       const planIds = [...new Set(typedReqs.map((r) => r.plan_id).filter(Boolean) as string[])];
 
       const planResult = planIds.length > 0
@@ -57,9 +75,12 @@ export const useSubscriptionRequests = () => {
         planMap.set(p.id, p.name);
       }
 
+      const userMap = await fetchUsers();
+
       return typedReqs.map((r) => ({
         ...r,
-        user_email: null,
+        user_email: userMap.get(r.user_id)?.email ?? null,
+        user_name: userMap.get(r.user_id)?.name ?? null,
         plan_name: r.plan_id ? planMap.get(r.plan_id) ?? null : null,
       })) as RequestWithDetails[];
     },

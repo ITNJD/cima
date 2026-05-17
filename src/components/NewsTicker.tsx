@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Newspaper, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { useContent } from "@/hooks/useSiteContent";
 
 interface NewsItem {
   id: string;
@@ -9,6 +10,7 @@ interface NewsItem {
 
 const NewsTicker = () => {
   const [newsItems, setNewsItems] = useState<NewsItem[]>([]);
+  const tickerTitle = useContent("news_ticker_title", "آخر الأخبار");
 
   useEffect(() => {
     const fetchNews = async () => {
@@ -34,7 +36,7 @@ const NewsTicker = () => {
         <div className="flex items-center gap-4 py-2 overflow-hidden">
           <div className="flex items-center gap-2 text-gold font-bold shrink-0">
             <Newspaper className="w-4 h-4" />
-            <span className="text-sm">آخر الأخبار</span>
+            <span className="text-sm">{tickerTitle}</span>
           </div>
           
           <div className="relative flex-1 overflow-hidden">

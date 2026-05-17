@@ -15,7 +15,8 @@ export const useMovies = () => {
       const { data, error } = await supabase
         .from("movies")
         .select("*, gallery:movie_gallery(*), articles:movie_articles(*)")
-        .order("year", { ascending: false });
+        .order("year", { ascending: false })
+        .order("title", { ascending: true });
 
       if (error) throw error;
       return data as Movie[];

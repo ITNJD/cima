@@ -25,12 +25,6 @@ const HeroSection = () => {
   const [imageInput, setImageInput] = useState("");
   const [showImageEdit, setShowImageEdit] = useState(false);
 
-  const statMovies = useContent("stat_movies", "١٠٠٠+");
-  const statMoviesLabel = useContent("stat_movies_label", "فيلم");
-  const statArtists = useContent("stat_artists", "٥٠٠+");
-  const statArtistsLabel = useContent("stat_artists_label", "فنان");
-  const statYears = useContent("stat_years", "٧٠+");
-  const statYearsLabel = useContent("stat_years_label", "عام");
 
   const saveContent = (key: string, value: string) => {
     if (key in siteContentMap) {
@@ -150,22 +144,16 @@ const HeroSection = () => {
             {/* Stats */}
             <div className="flex flex-wrap gap-8">
               <div className="text-center">
-                <div className="text-3xl font-amiri font-bold text-gold">
-                  {statMovies}
-                </div>
-                <div className="text-muted-foreground">{statMoviesLabel}</div>
+                <EditableText contentKey="stat_movies" fallback="١٠٠٠+" as="div" className="text-3xl font-amiri font-bold text-gold" />
+                <EditableText contentKey="stat_movies_label" fallback="فيلم" as="div" className="text-muted-foreground" />
               </div>
               <div className="text-center">
-                <div className="text-3xl font-amiri font-bold text-gold">
-                  {statArtists}
-                </div>
-                <div className="text-muted-foreground">{statArtistsLabel}</div>
+                <EditableText contentKey="stat_artists" fallback="٥٠٠+" as="div" className="text-3xl font-amiri font-bold text-gold" />
+                <EditableText contentKey="stat_artists_label" fallback="فنان" as="div" className="text-muted-foreground" />
               </div>
               <div className="text-center">
-                <div className="text-3xl font-amiri font-bold text-gold">
-                  {statYears}
-                </div>
-                <div className="text-muted-foreground">{statYearsLabel}</div>
+                <EditableText contentKey="stat_years" fallback="٧٠+" as="div" className="text-3xl font-amiri font-bold text-gold" />
+                <EditableText contentKey="stat_years_label" fallback="عام" as="div" className="text-muted-foreground" />
               </div>
             </div>
           </div>

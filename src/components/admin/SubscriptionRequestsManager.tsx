@@ -136,7 +136,8 @@ const SubscriptionRequestsManager = () => {
             <TableHeader>
               <TableRow>
                 <TableHead className="text-right">النوع</TableHead>
-                <TableHead className="text-right">المستخدم</TableHead>
+                <TableHead className="text-right">الاسم</TableHead>
+                <TableHead className="text-right">البريد الإلكتروني</TableHead>
                 <TableHead className="text-right">الباقة</TableHead>
                 <TableHead className="text-right">التاريخ</TableHead>
                 <TableHead className="text-right">الحالة</TableHead>
@@ -147,7 +148,8 @@ const SubscriptionRequestsManager = () => {
               {currentRequests.map((req) => (
                 <TableRow key={req.id}>
                   <TableCell>{requestTypeBadge(req.request_type)}</TableCell>
-                  <TableCell className="text-sm">{req.user_email ?? "مستخدم"}</TableCell>
+                  <TableCell className="text-sm font-medium">{req.user_name || "—"}</TableCell>
+                  <TableCell className="text-sm font-mono" dir="ltr">{req.user_email ?? "—"}</TableCell>
                   <TableCell className="text-sm">{req.plan_name ?? "—"}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">
                     {new Date(req.created_at).toLocaleDateString("ar-EG")}
