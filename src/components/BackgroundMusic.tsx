@@ -60,6 +60,14 @@ const BackgroundMusic = () => {
     audio.oncanplaythrough = () => {
       setHasAudio(true);
       setAudioName("موسيقى خلفية");
+      // Attempt autoplay (browser may block until user interaction)
+      audio.play().then(() => setIsPlaying(true)).catch(() => {
+        const handler = () => {
+          audio.play().then(() => setIsPlaying(true)).catch(() => {});
+          document.removeEventListener("click", handler, true);
+        };
+        document.addEventListener("click", handler, true);
+      });
     };
 
     audioRef.current = audio;
