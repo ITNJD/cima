@@ -11,10 +11,10 @@ import { toast } from "sonner";
 import { Download, DollarSign, Users, Calendar, Loader2 } from "lucide-react";
 
 const statusColors: Record<string, string> = {
-  active: "bg-green-500/20 text-green-500 border-green-500/30",
-  expired: "bg-red-500/20 text-red-500 border-red-500/30",
-  cancelled: "bg-yellow-500/20 text-yellow-500 border-yellow-500/30",
-  pending: "bg-gray-500/20 text-gray-400 border-gray-500/30",
+  active: "status-active",
+  expired: "status-expired",
+  cancelled: "status-cancelled",
+  pending: "status-pending",
 };
 
 const statusLabels: Record<string, string> = {

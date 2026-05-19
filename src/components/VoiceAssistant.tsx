@@ -421,7 +421,7 @@ if (!resp.ok) {
                 disabled={isLoading}
                 className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${
                   isListening
-                    ? "bg-red-500 text-white animate-pulse"
+                    ? "bg-destructive text-destructive-foreground animate-pulse"
                     : "bg-secondary hover:bg-gold/20 text-gold"
                 }`}
               >

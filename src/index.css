@@ -108,11 +108,47 @@
       hsl(var(--gold) / 0.05) 100%
     );
   }
+
+  /* Hero page overlay gradient */
+  .page-hero-overlay {
+    @apply absolute inset-0 bg-gradient-to-t from-background via-background/80 to-background/40;
+  }
+
+  .page-hero-overlay-side {
+    @apply absolute inset-0 bg-gradient-to-l from-background via-background/50 to-transparent;
+  }
+
+  /* Status badge colors */
+  .status-active { @apply bg-green-500/20 text-green-500 border-green-500/30; }
+  .status-expired { @apply bg-red-500/20 text-red-500 border-red-500/30; }
+  .status-cancelled { @apply bg-yellow-500/20 text-yellow-500 border-yellow-500/30; }
+  .status-pending { @apply bg-gray-500/20 text-gray-400 border-gray-500/30; }
+
+  /* Consistent loading spinner */
+  .spinner {
+    @apply rounded-full h-8 w-8 border-t-2 border-b-2 border-gold animate-spin;
+  }
+
+  .spinner-lg {
+    @apply rounded-full h-12 w-12 border-t-2 border-b-2 border-gold animate-spin;
+  }
+
+  /* Consistent empty state */
+  .empty-state {
+    @apply text-center text-muted-foreground py-12;
+  }
+
+  /* Z-index scale */
+  .z-header { @apply z-50; }
+  .z-float { @apply z-40; }
+  .z-overlay { @apply z-50; }
+  .z-modal { @apply z-[60]; }
+  .z-toast { @apply z-[70]; }
 }
 
 @layer components {
   .cinema-card {
-    @apply relative overflow-hidden rounded-lg bg-card border border-gold transition-all duration-500;
+    @apply relative overflow-hidden rounded-lg bg-card border border-gold transition-all duration-300;
   }
 
   .cinema-card:hover {
@@ -146,21 +182,6 @@
     opacity: 1;
     transform: translateY(0);
   }
-}
-
-@keyframes shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
-}
-
-@keyframes film-flicker {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.98; }
-  75% { opacity: 0.99; }
 }
 
 @keyframes float {
@@ -212,15 +233,6 @@
 
 .animate-fade-in-up {
   animation: fade-in-up 0.6s ease-out forwards;
-}
-
-.animate-shimmer {
-  animation: shimmer 3s linear infinite;
-  background-size: 200% 100%;
-}
-
-.animate-film-flicker {
-  animation: film-flicker 0.1s infinite;
 }
 
 .animate-float {

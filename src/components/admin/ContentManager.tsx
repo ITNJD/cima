@@ -101,7 +101,7 @@ const ContentManager = () => {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gold" />
+        <div className="spinner" />
       </div>
     );
   }
@@ -271,7 +271,7 @@ const ContentManager = () => {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <FileText className="h-6 w-6 text-gold" />
-          <h2 className="text-2xl font-bold">إدارة المحتوى النصي</h2>
+          <h2 className="text-2xl font-amiri font-bold text-gradient-gold">إدارة المحتوى النصي</h2>
         </div>
         <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
           <DialogTrigger asChild>

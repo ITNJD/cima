@@ -52,7 +52,7 @@ const MembershipGate = ({ children }: MembershipGateProps) => {
       <div className="flex items-center justify-center py-20">
         <Card className="p-12 text-center max-w-md">
           <Crown className="h-16 w-16 text-gold mx-auto mb-6" />
-          <h2 className="text-2xl font-bold mb-2">هذا المحتوى للمشتركين فقط</h2>
+          <h2 className="text-2xl font-amiri font-bold text-gradient-gold mb-2">هذا المحتوى للمشتركين فقط</h2>
           <p className="text-muted-foreground mb-4">
             اشترك الآن للوصول إلى جميع الأفلام والفنانين والمقالات الحصرية
           </p>

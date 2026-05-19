@@ -75,13 +75,13 @@ const SubscriptionRequestsManager = () => {
   );
 
   const statusBadge = (status: string) => {
-    const map: Record<string, { variant: "default" | "secondary" | "destructive" | "outline"; label: string }> = {
-      pending: { variant: "outline", label: "قيد الانتظار" },
-      approved: { variant: "default", label: "مقبول" },
-      rejected: { variant: "destructive", label: "مرفوض" },
+    const map: Record<string, { className: string; label: string }> = {
+      pending: { className: "status-pending", label: "قيد الانتظار" },
+      approved: { className: "status-active", label: "مقبول" },
+      rejected: { className: "status-expired", label: "مرفوض" },
     };
-    const s = map[status] ?? { variant: "outline", label: status };
-    return <Badge variant={s.variant}>{s.label}</Badge>;
+    const s = map[status] ?? { className: "status-pending", label: status };
+    return <Badge className={s.className} variant="outline">{s.label}</Badge>;
   };
 
   const approveDialogPlan = approveTarget

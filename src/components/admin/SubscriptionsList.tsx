@@ -16,10 +16,10 @@ import { supabase } from "@/integrations/supabase/client";
 type FilterTab = "all" | "active" | "expired" | "cancelled";
 
 const statusConfig: Record<string, { label: string; className: string }> = {
-  active: { label: "نشط", className: "bg-green-500/20 text-green-500 border-green-500/30" },
-  expired: { label: "منتهي", className: "bg-red-500/20 text-red-500 border-red-500/30" },
-  cancelled: { label: "ملغي", className: "bg-yellow-500/20 text-yellow-500 border-yellow-500/30" },
-  pending: { label: "قيد الانتظار", className: "bg-gray-500/20 text-gray-400 border-gray-500/30" },
+  active: { label: "نشط", className: "status-active" },
+  expired: { label: "منتهي", className: "status-expired" },
+  cancelled: { label: "ملغي", className: "status-cancelled" },
+  pending: { label: "قيد الانتظار", className: "status-pending" },
 };
 
 const getRemaining = (endDate: string | null): string => {

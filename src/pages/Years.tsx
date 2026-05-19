@@ -83,7 +83,7 @@ const Years = () => {
                   <div className="w-12 h-12 rounded-full bg-gold/20 flex items-center justify-center">
                     <Calendar className="w-6 h-6 text-gold" />
                   </div>
-                  <h2 className="text-3xl font-amiri font-bold text-gradient-gold">
+                  <h2 className="section-title">
                     {decade.label}
                   </h2>
                 </div>
@@ -104,7 +104,7 @@ const Years = () => {
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-6">
                         {yearMovies.map((movie, idx) => (
                           <MovieCard key={movie.id} movie={movie} index={idx} />
                         ))}

@@ -106,10 +106,10 @@ const Header = () => {
                       toast.success("تم تسجيل الخروج بنجاح");
                     }
                   }}
-                  className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center hover:bg-red-500/20 transition-colors group"
+                  className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center hover:bg-destructive/20 transition-colors group"
                   title="تسجيل الخروج"
                 >
-                  <LogOut className="w-5 h-5 text-primary group-hover:text-red-400" />
+                  <LogOut className="w-5 h-5 text-primary group-hover:text-destructive" />
                 </button>
               ) : (
                 <Link
@@ -205,7 +205,7 @@ const Header = () => {
                       toast.success("تم تسجيل الخروج بنجاح");
                     }
                   }}
-                  className="py-3 px-4 rounded-lg text-lg font-medium transition-colors flex items-center gap-2 text-red-400 hover:bg-red-500/10"
+                  className="py-3 px-4 rounded-lg text-lg font-medium transition-colors flex items-center gap-2 text-destructive hover:bg-destructive/10"
                 >
                   <LogOut className="w-5 h-5" />
                   تسجيل الخروج

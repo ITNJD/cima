@@ -82,15 +82,15 @@ const EditableText = ({
         <button
           onClick={handleSave}
           disabled={updateContent.isPending}
-          className="p-2 bg-green-600 hover:bg-green-700 rounded-full transition-colors shrink-0"
+          className="p-2 bg-gold hover:bg-gold-light rounded-full transition-colors shrink-0"
         >
-          <Check className="w-4 h-4 text-white" />
+          <Check className="w-4 h-4 text-background" />
         </button>
         <button
           onClick={handleCancel}
-          className="p-2 bg-red-600 hover:bg-red-700 rounded-full transition-colors shrink-0"
+          className="p-2 bg-destructive hover:bg-destructive/80 rounded-full transition-colors shrink-0"
         >
-          <X className="w-4 h-4 text-white" />
+          <X className="w-4 h-4 text-destructive-foreground" />
         </button>
       </div>
     );
