@@ -16,9 +16,7 @@ const DECADES = [
   { label: "السبعينيات", start: 1970, end: 1979 },
   { label: "الثمانينيات", start: 1980, end: 1989 },
   { label: "التسعينيات", start: 1990, end: 1999 },
-  { label: "الألفينيات", start: 2000, end: 2009 },
-  { label: "العشرينيات", start: 2010, end: 2019 },
-  { label: "من 2020 فصاعداً", start: 2020, end: 2026 },
+  { label: "الفينات", start: 2000, end: 2026 },
 ];
 
 const Movies = () => {

@@ -1,36 +1,36 @@
+import { useMemo } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import MovieCard from "@/components/MovieCard";
-import { useMovies, useYears } from "@/hooks/useMovies";
+import { useMovies } from "@/hooks/useMovies";
 import { Calendar } from "lucide-react";
 import MembershipGate from "@/components/MembershipGate";
 
+const DECADES = [
+  { label: "العشرات", start: 1910, end: 1919 },
+  { label: "العشرينات", start: 1920, end: 1929 },
+  { label: "الثلاثينات", start: 1930, end: 1939 },
+  { label: "الأربعينات", start: 1940, end: 1949 },
+  { label: "الخمسينيات", start: 1950, end: 1959 },
+  { label: "الستينيات", start: 1960, end: 1969 },
+  { label: "السبعينيات", start: 1970, end: 1979 },
+  { label: "الثمانينيات", start: 1980, end: 1989 },
+  { label: "التسعينيات", start: 1990, end: 1999 },
+  { label: "الفينات", start: 2000, end: 2026 },
+];
+
 const Years = () => {
   const { data: movies = [], isLoading } = useMovies();
-  const { data: years = [] } = useYears();
 
-  const currentYear = new Date().getFullYear();
+  const decadesWithMovies = useMemo(
+    () => DECADES.filter((d) => movies.some((m) => m.year >= d.start && m.year <= d.end)),
+    [movies]
+  );
 
-  const decades = [
-    { label: "العشرات", start: 1910, end: 1919 },
-    { label: "العشرينات", start: 1920, end: 1929 },
-    { label: "الثلاثينات", start: 1930, end: 1939 },
-    { label: "الأربعينات", start: 1940, end: 1949 },
-    { label: "الخمسينات", start: 1950, end: 1959 },
-    { label: "الستينات", start: 1960, end: 1969 },
-    { label: "السبعينات", start: 1970, end: 1979 },
-    { label: "الثمانينات", start: 1980, end: 1989 },
-    { label: "التسعينات", start: 1990, end: 1999 },
-    { label: "الألفينيات", start: 2000, end: 2009 },
-    { label: "العشرينيات", start: 2010, end: 2019 },
-    { label: "من 2020 فصاعداً", start: 2020, end: currentYear },
-  ];
-
-  const getMoviesByYear = (year: number) =>
-    movies.filter((m) => m.year === year).sort((a, b) => a.title.localeCompare(b.title));
-
-  const getDecadeYears = (start: number, end: number) =>
-    years.filter((y) => y >= start && y <= end);
+  const getMoviesInDecade = (start: number, end: number) =>
+    movies
+      .filter((m) => m.year >= start && m.year <= end)
+      .sort((a, b) => a.year - b.year || a.title.localeCompare(b.title));
 
   if (isLoading) {
     return (
@@ -62,7 +62,6 @@ const Years = () => {
       <main className="pt-36 pb-20">
         <MembershipGate>
           <div className="container mx-auto px-4">
-          {/* Page Header */}
           <div className="text-center mb-12">
             <h1 className="text-4xl md:text-5xl font-amiri font-bold text-gradient-gold mb-4">
               تصفح حسب السنوات
@@ -72,10 +71,8 @@ const Years = () => {
             </p>
           </div>
 
-          {/* Decades */}
-          {decades.map((decade) => {
-            const decadeYears = getDecadeYears(decade.start, decade.end);
-            if (decadeYears.length === 0) return null;
+          {decadesWithMovies.map((decade) => {
+            const decadeMovies = getMoviesInDecade(decade.start, decade.end);
 
             return (
               <section key={decade.label} className="mb-16">
@@ -84,34 +81,18 @@ const Years = () => {
                     <Calendar className="w-6 h-6 text-gold" />
                   </div>
                   <h2 className="section-title">
-                    {decade.label}
+                    {decade.label} ({decade.start} - {decade.end})
                   </h2>
+                  <span className="text-muted-foreground text-sm">
+                    {decadeMovies.length} أفلام
+                  </span>
                 </div>
 
-                {decadeYears.map((year) => {
-                  const yearMovies = getMoviesByYear(year);
-                  if (yearMovies.length === 0) return null;
-
-                  return (
-                    <div key={year} className="mb-10">
-                      <div className="flex items-center gap-4 mb-4">
-                        <span className="text-2xl font-amiri font-bold text-gold">
-                          {year}
-                        </span>
-                        <div className="flex-1 h-px bg-gold/20" />
-                        <span className="text-muted-foreground">
-                          {yearMovies.length} أفلام
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-6">
-                        {yearMovies.map((movie, idx) => (
-                          <MovieCard key={movie.id} movie={movie} index={idx} />
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })}
+                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-6">
+                  {decadeMovies.map((movie, idx) => (
+                    <MovieCard key={movie.id} movie={movie} index={idx} />
+                  ))}
+                </div>
               </section>
             );
           })}
