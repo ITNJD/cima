@@ -24,6 +24,8 @@ const OCR_PROVIDERS = [
   { value: "openai", label: "OpenAI / متوافق", url: "https://api.openai.com/v1/chat/completions" },
   { value: "openrouter", label: "OpenRouter", url: "https://openrouter.ai/api/v1/chat/completions" },
   { value: "together", label: "Together AI", url: "https://api.together.xyz/v1/chat/completions" },
+  { value: "google-search", label: "Google Search", url: "https://www.googleapis.com/customsearch/v1" },
+  { value: "serpapi", label: "SerpAPI", url: "https://serpapi.com/search" },
 ];
 
 const ApiSettingsManager = () => {
@@ -146,6 +148,10 @@ const ApiSettingsManager = () => {
             <br />
             <span className="text-xs text-primary/80 mt-1 inline-block">
               💡 مثال: أضف خدمة باسم <strong>ocr</strong> وسيتم حفظ الإعدادات بالمفاتيح <code className="bg-muted px-1 rounded">api_url_ocr</code> و <code className="bg-muted px-1 rounded">api_key_ocr</code> وستستخدمها وظيفة الـ OCR تلقائياً بدلاً من القيم الافتراضية.
+            </span>
+            <br />
+            <span className="text-xs text-primary/80 mt-1 inline-block">
+              🌐 للبحث في الويب عبر المساعد السينمائي: أضف خدمة باسم <strong>search</strong> (Google Search) وسيتم استخدامها للبحث عن معلومات غير موجودة في قاعدة البيانات.
             </span>
           </CardDescription>
         </CardHeader>

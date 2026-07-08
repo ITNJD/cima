@@ -1,9 +1,10 @@
 import { useState, useCallback, useRef, useEffect } from "react";
-import { Mic, MicOff, MessageCircle, X, Send, Bot, User, Loader2, Volume2, Settings } from "lucide-react";
+import { Mic, MicOff, MessageCircle, X, Send, Bot, User, Loader2, Volume2, Settings, Search, Globe, Database } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useSiteContent, useUpdateContent, useCreateContent } from "@/hooks/useSiteContent";
 import { useIsAdmin } from "@/hooks/useUserRole";
 import { supabase } from "@/integrations/supabase/client";
+import { searchChatContext } from "@/hooks/useChatSearch";
 
 // Type declarations for Web Speech API
 interface SpeechRecognitionEvent extends Event {
@@ -35,21 +36,18 @@ declare global {
 type Message = {
   role: "user" | "assistant";
   content: string;
+  sources?: { label: string; type: string }[];
 };
 
 const CHAT_URL = "https://api.groq.com/openai/v1/chat/completions";
 const GROQ_API_KEY = import.meta.env.VITE_GROQ_API_KEY;
 const DEFAULT_API_KEY = GROQ_API_KEY || "";
 
-const systemPrompt = `أنت مساعد ذكي متخصص في السينما العربية. أنت تعرف كل شيء عن الأفلام العربية والفنانين والمخرجين والمهرجانات السينمائية العربية.
-
-مهامك:
-- الإجابة على أسئلة المستخدمين حول الأفلام العربية
-- تقديم معلومات عن الفنانين والمخرجين
-- اقتراح أفلام للمشاهدة بناءً على تفضيلات المستخدم
-- مشاركة معلومات تاريخية عن السينما العربية
-
-أجب بطريقة ودية ومختصرة باللغة العربية.`;
+const STAGES = {
+  SEARCHING: "جاري البحث في قاعدة البيانات...",
+  SEARCHING_WEB: "جاري البحث على الإنترنت...",
+  THINKING: "جاري التفكير...",
+};
 
 const VoiceAssistant = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -60,6 +58,8 @@ const VoiceAssistant = () => {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [apiKey, setApiKey] = useState("");
   const [showSettings, setShowSettings] = useState(false);
+  const [searchStage, setSearchStage] = useState("");
+  const [lastQuery, setLastQuery] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const { toast } = useToast();
@@ -152,11 +152,49 @@ const VoiceAssistant = () => {
     setIsLoading(true);
 
     let assistantContent = "";
+    let usedSources: { label: string; type: string }[] = [];
 
     try {
       if (!apiKey) {
         throw new Error("API_KEY غير موجود");
       }
+
+      setSearchStage(STAGES.SEARCHING);
+
+      const searchResult = await searchChatContext(userMessage);
+
+      if (searchResult.results.length > 0) {
+        usedSources = searchResult.results.map((r) => ({
+          label: r.source,
+          type: r.type,
+        }));
+      }
+
+      if (searchResult.source === "none") {
+        setSearchStage(STAGES.THINKING);
+      } else {
+        setSearchStage(STAGES.THINKING);
+      }
+
+      const contextText = searchResult.contextText;
+
+      const systemPrompt = `أنت مساعد ذكي متخصص في السينما العربية.
+
+قواعد صارمة يجب اتباعها:
+1. استخدم ONLY المعلومات الموجودة في "السياق" بالأسفل
+2. إذا كان السياق لا يحتوي على معلومات كافية للإجابة، قل "لا توجد معلومات كافية لدي للإجابة على هذا السؤال" بصراحة
+3. لا تخترع أو تختلق أي معلومات عن الأفلام أو الفنانين أو المخرجين
+4. لا تضف تفاصيل من عندك مثل سنوات الإنتاج، أسماء الممثلين، أو قصص الأفلام
+5. إذا سألك المستخدم عن شيء خارج نطاق السينما العربية، اعتذر بلطف
+6. اذكر المصدر في إجابتك (مثلاً "حسب قاعدة بيانات الموقع" أو "حسب ويكيبيديا")
+
+تذكر: التخريف ممنوع تماماً. قل "لا أعرف" بدلاً من اختلاق المعلومات.
+
+${
+  contextText
+    ? `السياق المتاح:\n\n${contextText}`
+    : "لا يوجد سياق متاح. أجب فقط إذا كان لديك معرفة مؤكدة بالمعلومة، وإلا فقل أنك لا تملك المعلومات."
+}`;
 
       const resp = await fetch(CHAT_URL, {
         method: "POST",
@@ -175,7 +213,7 @@ const VoiceAssistant = () => {
         }),
       });
 
-if (!resp.ok) {
+      if (!resp.ok) {
         const errorData = await resp.json();
         throw new Error(errorData.error?.message || "فشل في الاتصال");
       }
@@ -186,7 +224,14 @@ if (!resp.ok) {
 
       if (!reader) throw new Error("No reader");
 
-      setMessages((prev) => [...prev, { role: "assistant", content: "" }]);
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          content: "",
+          sources: usedSources.length > 0 ? usedSources : undefined,
+        },
+      ]);
 
       while (true) {
         const { done, value } = await reader.read();
@@ -216,6 +261,7 @@ if (!resp.ok) {
                 newMsgs[newMsgs.length - 1] = {
                   role: "assistant",
                   content: assistantContent,
+                  sources: usedSources.length > 0 ? usedSources : undefined,
                 };
                 return newMsgs;
               });
@@ -239,6 +285,7 @@ if (!resp.ok) {
       });
     } finally {
       setIsLoading(false);
+      setSearchStage("");
     }
   };
 
@@ -395,6 +442,23 @@ if (!resp.ok) {
                   }`}
                 >
                   <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
+                  {msg.sources && msg.sources.length > 0 && (
+                    <div className="flex flex-wrap gap-1 mt-2 pt-2 border-t border-gold/10">
+                      {msg.sources.map((src, si) => (
+                        <span
+                          key={si}
+                          className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full bg-gold/10 text-gold-dark"
+                        >
+                          {src.type === "movie" || src.type === "artist" ? (
+                            <Database className="w-2.5 h-2.5" />
+                          ) : (
+                            <Globe className="w-2.5 h-2.5" />
+                          )}
+                          {src.label}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
@@ -404,7 +468,14 @@ if (!resp.ok) {
                   <Bot className="w-4 h-4 text-gold" />
                 </div>
                 <div className="bg-secondary rounded-2xl rounded-tl-sm px-4 py-2">
-                  <Loader2 className="w-4 h-4 animate-spin text-gold" />
+                  {searchStage ? (
+                    <div className="flex items-center gap-2">
+                      <Search className="w-4 h-4 text-gold animate-pulse" />
+                      <span className="text-xs text-muted-foreground">{searchStage}</span>
+                    </div>
+                  ) : (
+                    <Loader2 className="w-4 h-4 animate-spin text-gold" />
+                  )}
                 </div>
               </div>
             )}
