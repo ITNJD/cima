@@ -1,22 +1,44 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import MovieCard from "@/components/MovieCard";
-import { useMovies, useGenres, useYears } from "@/hooks/useMovies";
+import { useMovies, useGenres } from "@/hooks/useMovies";
 import { Filter } from "lucide-react";
 import MembershipGate from "@/components/MembershipGate";
 
+const DECADES = [
+  { label: "العشرات", start: 1910, end: 1919 },
+  { label: "العشرينات", start: 1920, end: 1929 },
+  { label: "الثلاثينات", start: 1930, end: 1939 },
+  { label: "الأربعينات", start: 1940, end: 1949 },
+  { label: "الخمسينيات", start: 1950, end: 1959 },
+  { label: "الستينيات", start: 1960, end: 1969 },
+  { label: "السبعينيات", start: 1970, end: 1979 },
+  { label: "الثمانينيات", start: 1980, end: 1989 },
+  { label: "التسعينيات", start: 1990, end: 1999 },
+  { label: "الألفينيات", start: 2000, end: 2009 },
+  { label: "العشرينيات", start: 2010, end: 2019 },
+  { label: "من 2020 فصاعداً", start: 2020, end: 2026 },
+];
+
 const Movies = () => {
   const [selectedGenre, setSelectedGenre] = useState<string>("");
-  const [selectedYear, setSelectedYear] = useState<number | null>(null);
+  const [selectedDecade, setSelectedDecade] = useState<string>("");
 
   const { data: movies = [], isLoading } = useMovies();
   const { data: genres = [] } = useGenres();
-  const { data: years = [] } = useYears();
+
+  const availableDecades = useMemo(
+    () => DECADES.filter((d) => movies.some((m) => m.year >= d.start && m.year <= d.end)),
+    [movies]
+  );
 
   const filteredMovies = movies.filter((movie) => {
     if (selectedGenre && !movie.genre?.includes(selectedGenre)) return false;
-    if (selectedYear && movie.year !== selectedYear) return false;
+    if (selectedDecade) {
+      const decade = DECADES.find((d) => d.label === selectedDecade);
+      if (decade && (movie.year < decade.start || movie.year > decade.end)) return false;
+    }
     return true;
   });
 
@@ -64,33 +86,31 @@ const Movies = () => {
                 </select>
               </div>
 
-              {/* Year Filter */}
+              {/* Decade Filter */}
               <div className="flex-1 min-w-[200px]">
                 <label className="block text-sm text-muted-foreground mb-2">
-                  السنة
+                  الفترة
                 </label>
                 <select
-                  value={selectedYear || ""}
-                  onChange={(e) =>
-                    setSelectedYear(e.target.value ? Number(e.target.value) : null)
-                  }
+                  value={selectedDecade || ""}
+                  onChange={(e) => setSelectedDecade(e.target.value)}
                   className="w-full bg-secondary border border-gold/30 rounded-lg px-4 py-2 text-foreground focus:outline-none focus:border-gold transition-colors"
                 >
-                  <option value="">جميع السنوات</option>
-                  {years.map((year) => (
-                    <option key={year} value={year}>
-                      {year}
+                  <option value="">جميع الفترات</option>
+                  {availableDecades.map((d) => (
+                    <option key={d.label} value={d.label}>
+                      {d.label} ({d.start} - {d.end})
                     </option>
                   ))}
                 </select>
               </div>
 
               {/* Clear Filters */}
-              {(selectedGenre || selectedYear) && (
+              {(selectedGenre || selectedDecade) && (
                 <button
                   onClick={() => {
                     setSelectedGenre("");
-                    setSelectedYear(null);
+                    setSelectedDecade("");
                   }}
                   className="self-end px-4 py-2 text-gold hover:text-gold-light transition-colors"
                 >
